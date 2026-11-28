@@ -6669,7 +6669,7 @@ function details(m,M,cfg){
  var lc=new T.Color(cfg.ledc);
  if(wall&&cfg.under){var st=bx(g,w-.06,.008,.02,0,.004,d/2-.04,new T.MeshBasicMaterial({color:lc}));st.userData.glow=1;
   if(M.spots&&cfg.spotI>0&&UB<Math.ceil(M.spots/2)){UB++;var sl=new T.SpotLight(lc,.9*cfg.spotI,1.2,Math.PI/2.6,.9,1.6);sl.position.set(0,.01,d/2-.04);sl.target.position.set(0,-.7,d/2-.06);g.add(sl);g.add(sl.target)}}
- if(cfg.led&&!wall&&m.h<1000){var lt=bx(g,w-.1,.006,.01,0,.075,d/2-.01,new T.MeshBasicMaterial({color:lc}));lt.userData.glow=1}
+ if(cfg.led&&!wall&&m.h<1000&&m.y>=50){/* tsokol LED: shkaf tagida (poydevor oralig‘ida), ichkarida emas */var lt=bx(g,w-.1,.006,.01,0,-.012,d/2-.05,new T.MeshBasicMaterial({color:lc}));lt.userData.glow=1}
  return g}
 function apron(cfg){
  if(!cfg.apron)return;var ok=function(m){return !m.hid&&!m.rot&&m.type!=='burchak'&&m.type!=='oval'},lo=S.mods.filter(function(m){return ok(m)&&m.y<800}),up=S.mods.filter(function(m){return ok(m)&&m.y>=800});if(!lo.length)return;
