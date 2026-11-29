@@ -7769,7 +7769,7 @@ rq.ssaoPass=function(){return wanted()};
 #bz.on{display:flex}
 .bzt{display:flex;gap:5px;align-items:center;padding:6px 8px;background:var(--pn);border-bottom:1px solid var(--bd);overflow-x:auto;scrollbar-width:none}
 .bzt>*{flex:none;white-space:nowrap}.bzt button{padding:6px 9px;font-size:13px}.bzt .on,.bzb .on{background:var(--ac);color:#fff;border-color:var(--ac)}
-.bzt i{width:1px;height:22px;background:var(--bd)}
+.bzt i{width:1px;height:22px;background:var(--bd)}#bz_tb2 button,#bz_tb3 button{min-height:36px;border-radius:9px}#bz_tb3{border-top:1px solid var(--bd)}
 .bzt label{font-size:12px;color:var(--mt);display:flex;gap:4px;align-items:center}.bzt label input{width:56px;padding:5px}
 .bzm{flex:1;display:grid;grid-template-columns:1fr 1fr 330px;min-height:0}
 .bzv{position:relative;min-width:0;min-height:0;border-right:1px solid var(--bd)}
@@ -7790,7 +7790,8 @@ rq.ssaoPass=function(){return wanted()};
 <label>Qalinlik<input id="bz_t" type="number" min="1" step="any" value="16"></label><label>Masofa<input id="bz_o" type="number" min="0" step="any" value="0"></label><label>Soni<input id="bz_k" type="number" min="1" max="30" step="1" value="1"></label>
 <i></i><button id="bz_un">↶</button><button id="bz_re">↷</button><button id="bz_fit">⤢</button><i></i><button id="bz_x">✕ Yopish</button>
 </div>
-<div class="bzt" id="bz_tb2"><button data-t="sk_line">╱ Line</button><button data-t="sk_poly">⌇ Polyline</button><button data-t="sk_rect">▭ Rectangle</button><button data-t="sk_circle">◯ Circle</button><button data-t="sk_arc">◠ Arc</button><button data-t="sk_fillet">⌐ Fillet</button><button data-t="sk_chamfer">◣ Chamfer</button><button data-t="sk_trim">✂ Trim</button><button data-t="sk_ext">⟼ Extend</button><button data-t="sk_off">⫽ Offset</button><button data-t="sk_mir">⇋ Mirror</button><button data-t="sk_mv">✥ Surish</button><i></i><label>X,Y / uzunlik<input id="sk_in" type="text" style="width:90px" placeholder="100,50 yoki 300"></label><label>R/masofa<input id="sk_r" type="number" min="0" step="any" value="100"></label><label><input id="sk_sn" type="checkbox" checked style="width:auto">Snap</label><label><input id="sk_gr" type="checkbox" style="width:auto">Grid<input id="sk_g" type="number" value="10" min="1" style="width:44px"></label><label><input id="sk_or" type="checkbox" style="width:auto">Orto</label><i></i><label>Extrude mm<input id="sk_th" type="number" min="0.1" step="any" value="18"></label><button id="sk_ex" class="pr" style="display:none">⬆ Extrude</button><span id="sk_st" style="font-size:12px;color:var(--mt)"></span></div>
+<div class="bzt" id="bz_tb2"><button data-t="sk_line">╱ Line</button><button data-t="sk_poly">⌇ Polyline</button><button data-t="sk_rect">▭ Rectangle</button><button data-t="sk_circle">◯ Circle</button><button data-t="sk_arc">◠ Arc</button><button data-t="sk_fillet">⌐ Fillet</button><button data-t="sk_chamfer">◣ Chamfer</button><button data-t="sk_trim">✂ Trim</button><button data-t="sk_ext">⟼ Extend</button><button data-t="sk_off">⫽ Offset</button><button data-t="sk_mir">⇋ Mirror</button><button data-t="sk_mv">✥ Surish</button><button data-t="sk_dim">📏 O‘lcham</button><button data-t="sk_del">✕ O‘chirish</button></div>
+<div class="bzt" id="bz_tb3"><button id="sk_un">↶</button><button id="sk_rd">↷</button><button id="sk_ft">⌂ Sig‘dirish</button><button id="sk_fn">✔ Tugatish</button><button id="sk_cl">⭘ Yopish</button><button id="sk_hl">⟲ Ulash</button><button id="sk_dx">⬇ DXF</button><label><input id="sk_dm" type="checkbox" checked style="width:auto">O‘lcham</label><i></i><label>X,Y / uzunlik<input id="sk_in" type="text" style="width:90px" placeholder="100,50 yoki 300"></label><label>R/masofa<input id="sk_r" type="number" min="0" step="any" value="100"></label><label><input id="sk_sn" type="checkbox" checked style="width:auto">Snap</label><label><input id="sk_gr" type="checkbox" style="width:auto">Grid<input id="sk_g" type="number" value="10" min="1" style="width:44px"></label><label><input id="sk_or" type="checkbox" style="width:auto">Orto</label><i></i><label>Extrude mm<input id="sk_th" type="number" min="0.1" step="any" value="18"></label><button id="sk_ex" class="pr" style="display:none">⬆ Extrude</button><span id="sk_st" style="font-size:12px;color:var(--mt)"></span></div>
 <div class="bzb"><button data-bv="2" class="on">2D chizma</button><button data-bv="3">3D ko‘rinish</button></div>
 <div class="bzm">
 <div class="bzv" id="bz_v2"><canvas id="bz_c"></canvas><div id="bz_h"></div></div>
@@ -8000,8 +8001,8 @@ function skOffLoop(C,idx,S,w,d){var L=null;C.loops.forEach(function(P){if(P.path
  return O.map(function(o,i){var s0=J[(i-1+n)%n],s1=J[i];if(o.t==='l')return{t:'l',a:s0,b:s1};var an=function(p){return Math.atan2(p[1]-o.c[1],p[0]-o.c[0])};return path[i].r?{t:'a',c:o.c,r:o.r,a0:an(s1),a1:an(s0)}:{t:'a',c:o.c,r:o.r,a0:an(s0),a1:an(s1)}})}
 
 /* ===== SK: erkin shakl chizish → 3D (Bazis ichida) ===== */
-var SKT=['sk_line','sk_poly','sk_rect','sk_circle','sk_arc','sk_fillet','sk_chamfer','sk_trim','sk_ext','sk_off','sk_mir','sk_mv'],skC=null,sk={p:[],i:-1,pt:null},snapM=null;
-var SKH={sk_line:'Line: 2 nuqta',sk_poly:'Polyline: nuqtalar; boshiga bosing yoki Esc — tugatish',sk_rect:'Rectangle: 2 burchak',sk_circle:'Circle: markaz, so‘ng radius nuqtasi (yoki radiusni yozing)',sk_arc:'Arc: boshi, o‘rtasi, oxiri',sk_fillet:'Fillet: R ni kiriting, ikki chiziqni burchak yaqinida bosing',sk_chamfer:'Chamfer: masofani kiriting, ikki chiziqni bosing',sk_trim:'Trim: olib tashlanadigan bo‘lakka bosing',sk_ext:'Extend: uzaytiriladigan uchga yaqin bosing',sk_off:'Offset: masofani kiriting, chiziq/aylanani, so‘ng tomonni bosing',sk_mir:'Mirror: o‘q uchun 2 nuqta (hammasi akslanadi)',sk_mv:'Surish: uchni bosing, so‘ng yangi joyga bosing'};
+var SKT=['sk_line','sk_poly','sk_rect','sk_circle','sk_arc','sk_fillet','sk_chamfer','sk_trim','sk_ext','sk_off','sk_mir','sk_mv','sk_del','sk_dim'],skC=null,sk={p:[],i:-1,pt:null},snapM=null;
+var SKH={sk_line:'Line: 2 nuqta',sk_poly:'Polyline: nuqtalar; boshiga bosing yoki Esc — tugatish',sk_rect:'Rectangle: 2 burchak',sk_circle:'Circle: markaz, so‘ng radius nuqtasi (yoki radiusni yozing)',sk_arc:'Arc: boshi, o‘rtasi, oxiri',sk_fillet:'Fillet: R ni kiriting, ikki chiziqni burchak yaqinida bosing',sk_chamfer:'Chamfer: masofani kiriting, ikki chiziqni bosing',sk_trim:'Trim: olib tashlanadigan bo‘lakka bosing',sk_ext:'Extend: uzaytiriladigan uchga yaqin bosing',sk_off:'Offset: masofani kiriting, chiziq/aylanani, so‘ng tomonni bosing',sk_mir:'Mirror: o‘q uchun 2 nuqta (hammasi akslanadi)',sk_mv:'Surish: uchni bosing, so‘ng yangi joyga bosing',sk_del:'O‘chirish: chiziq/aylana/yoyni bosing',sk_dim:'O‘lcham: chiziq yoki aylanani bosing, yangi qiymatni yozib Enter bosing'};
 function SKon(t){return SKT.indexOf(t)>=0}
 function SKhint(){return(SKH[tool]||'')+(skC&&skC.open.length?' · OCHIQ uchlar: '+skC.open.length:'')}
 function SKreset(){sk={p:[],i:-1,pt:null};snapM=null}
@@ -8040,6 +8041,8 @@ function feed(p,w,q){var S=SS(),T=tool;q=q||{px:sx(p[0]),py:sy(p[1]),w:p};
   if(sk.i<0){sk.i=i;sk.c=q.w;draw();return}if(i===sk.i){toast('Boshqa chiziqni bosing');return}
   var v=numv('sk_r',0);if(!(v>0)){toast('Qiymatni (R/masofa) kiriting');return}snap();
   var r=skCorner(S[sk.i],S[i],sk.c,q.w,T==='sk_fillet'?'f':'c',v);if(typeof r==='string'){U.pop();toast(r);SKreset();return}S.push(r);SKreset();refresh();return}
+ if(T==='sk_dim'){var di=pickE(q);if(di<0)return;sk.i=di;sk.c=q.w;var de=S[di];draw();toast((de.t==='l'?'Uzunlik '+r1(dst(de.a,de.b)):'Radius '+r1(de.r))+' mm → yangi qiymatni yozing');var ii=$('sk_in');if(ii)ii.focus();return}
+ if(T==='sk_del'){var dx=pickE(q);if(dx<0)return;snap();S.splice(dx,1);refresh();return}
  if(T==='sk_trim'){var j=pickE(q);if(j<0)return;var r2=skTrim(S[j],S.filter(function(_,k){return k!==j}),q.w);if(typeof r2==='string'){toast(r2);return}snap();S.splice(j,1);r2.forEach(function(e){S.push(e)});refresh();return}
  if(T==='sk_ext'){var k=pickE(q,true);if(k<0)return;snap();if(!skExtend(S[k],S.filter(function(_,m){return m!==k}),q.w)){U.pop();toast('Kesishadigan chiziq topilmadi')}refresh();return}
  if(T==='sk_off'){var d=numv('sk_r',0);if(!(d>0)){toast('Masofani kiriting');return}
@@ -8054,16 +8057,32 @@ function feed(p,w,q){var S=SS(),T=tool;q=q||{px:sx(p[0]),py:sy(p[1]),w:p};
   snap();var o2=sk.pt;S.forEach(function(e){if(e.t==='l'){if(dst(e.a,o2)<TOL)e.a=p.slice();if(dst(e.b,o2)<TOL)e.b=p.slice()}});
   S.forEach(function(e){if(e.t!=='a')return;var en=skEnds(e),i0=dst(en[0],o2)<TOL,i1=dst(en[1],o2)<TOL;if(!i0&&!i1)return;var M=ptA(e,e.a0+skSpan(e)/2),ot=i0?en[1]:en[0],ne=i0?circ3(p,M,ot):circ3(ot,M,p);if(ne){e.c=ne.c;e.r=ne.r;e.a0=ne.a0;e.a1=ne.a1}});SKreset();refresh()}}
 function SKtap(q){feed(snapPt(q),q.w,q)}
-function skInput(){var s=$('sk_in').value.replace(/[;\s]+/g,',').trim(),m=s.split(',').map(parseFloat);if(!s)return;
+function skInput(){var s=$('sk_in').value.replace(/[;\s]+/g,',').trim(),m=s.split(',').map(parseFloat);if(!s)return;if(tool==='sk_dim'&&sk.i>=0&&m.length===1&&m[0]>0){skSetDim(sk.i,m[0],sk.c);$('sk_in').value='';return}
  var last=sk.p[sk.p.length-1];
  if(m.length>=2&&!isNaN(m[0])&&!isNaN(m[1]))feed([m[0],m[1]]);
  else if(m.length===1&&m[0]>0&&last){var tw=mouse||[last[0]+1,last[1]],q={px:sx(tw[0]),py:sy(tw[1]),w:tw},dir;
   var sp=snapPt(q);dir=unit(sub(sp,last));if(dst(sp,last)<1e-6)dir=[1,0];feed([last[0]+dir[0]*m[0],last[1]+dir[1]*m[0]])}
  else{toast('Format: X,Y yoki uzunlik (avval 1-nuqtani bosing)');return}$('sk_in').value=''}
+function skMoveNode(o,p){var S=SS();S.forEach(function(e){if(e.t==='l'){if(dst(e.a,o)<TOL)e.a=p.slice();if(dst(e.b,o)<TOL)e.b=p.slice()}});
+ S.forEach(function(e){if(e.t!=='a')return;var en=skEnds(e),i0=dst(en[0],o)<TOL,i1=dst(en[1],o)<TOL;if(!i0&&!i1)return;var M=ptA(e,e.a0+skSpan(e)/2),ot=i0?en[1]:en[0],ne=i0?circ3(p,M,ot):circ3(ot,M,p);if(ne){e.c=ne.c;e.r=ne.r;e.a0=ne.a0;e.a1=ne.a1}})}
+function skSetDim(i,v,w){var S=SS(),e=S[i];if(!e)return;snap();if(e.t==='l'){var k=dst(e.a,w)<dst(e.b,w)?'a':'b',o=k==='a'?'b':'a',u=unit(sub(e[k],e[o]));skMoveNode(e[k].slice(),[e[o][0]+u[0]*v,e[o][1]+u[1]*v])}else e.r=v;sk.i=-1;refresh()}
+function skFinish(cl){if(tool==='sk_poly'&&sk.p.length){if(cl&&sk.p.length>=3){snap();addL(sk.p[sk.p.length-1],sk.p[0]);refresh()}sk.p=[];draw()}else toast('Avval Polyline bilan chizing')}
+function skHeal(){var S=SS();skC=skContour(S);if(!skC.open.length){toast('Ochiq uch yo‘q');return}snap();var n=0;
+ skC.open.forEach(function(p){var best=null,bd=5;skPts().forEach(function(c){if(c.k!=='end')return;var d=dst(c.p,p);if(d>TOL&&d<bd){bd=d;best=c.p}});if(best){skMoveNode(p,best.slice());n++}});
+ if(!n)U.pop();refresh();toast(n?n+' ta uch ulandi (≤5 mm)':'5 mm ichida ulanadigan uch topilmadi')}
+function skDXF(){var S=SS();if(!S.length){toast('Chizma bo‘sh');return}var o=['0','SECTION','2','ENTITIES'],f=function(v){return(+v).toFixed(3)},g=function(a,b){o.push(String(a),String(b))};
+ S.forEach(function(e){g(0,e.t==='l'?'LINE':e.t==='c'?'CIRCLE':'ARC');g(8,'KONTUR');if(e.t==='l'){g(10,f(e.a[0]));g(20,f(e.a[1]));g(30,0);g(11,f(e.b[0]));g(21,f(e.b[1]));g(31,0)}
+  else{g(10,f(e.c[0]));g(20,f(e.c[1]));g(30,0);g(40,f(e.r));if(e.t==='a'){g(50,f(nrm(e.a0)*180/Math.PI));g(51,f(nrm(e.a1)*180/Math.PI))}}});
+ g(0,'ENDSEC');g(0,'EOF');window.dl((D.name||'kontur')+'.dxf',o.join('\n'),'application/dxf')}
+function skFit(){fit();var S=SS();if(S.length&&cv){var x0=0,y0=0,x1=D.W,y1=D.H;S.forEach(function(e){(e.t==='l'?[e.a,e.b]:[[e.c[0]-e.r,e.c[1]-e.r],[e.c[0]+e.r,e.c[1]+e.r]]).forEach(function(p){x0=Math.min(x0,p[0]);y0=Math.min(y0,p[1]);x1=Math.max(x1,p[0]);y1=Math.max(y1,p[1])})});
+ var w=cv.clientWidth,h=cv.clientHeight,m=36;V.k=V.k0=Math.max(.01,Math.min((w-2*m)/(x1-x0),(h-2*m)/(y1-y0)));V.ox=(w-(x1-x0)*V.k)/2-x0*V.k;V.oy=h-(h-(y1-y0)*V.k)/2+y0*V.k}draw()}
+function skBB(){var xs=skC.outer.map(function(a){return a[0]}),ys=skC.outer.map(function(a){return a[1]});return r1(Math.max.apply(0,xs)-Math.min.apply(0,xs))+'×'+r1(Math.max.apply(0,ys)-Math.min.apply(0,ys))+' mm'}
+function SKkey(k){var m={l:'sk_line',p:'sk_poly',r:'sk_rect',c:'sk_circle',a:'sk_arc',f:'sk_fillet',h:'sk_chamfer',t:'sk_trim',e:'sk_ext',o:'sk_off',m:'sk_mir',g:'sk_mv',d:'sk_dim',x:'sk_del',v:'sel'};
+ if(k==='enter'&&tool==='sk_poly'){skFinish(0);return true}if(!m[k])return false;setTool(m[k]);return true}
 function skSync(){var S=SS();skC=skContour(S);var ix=-1;D.P.forEach(function(p,i){if(p.sk)ix=i});
  if(ix>=0&&skC.outer){var p=D.P[ix],xs=skC.outer.map(function(a){return a[0]}),ys=skC.outer.map(function(a){return a[1]}),x0=Math.min.apply(0,xs),y0=Math.min.apply(0,ys);p.x=r1(x0);p.y=r1(y0);p.w=r1(Math.max.apply(0,xs)-x0);p.h=r1(Math.max.apply(0,ys)-y0)}
  var b=$('sk_ex'),st=$('sk_st');if(!b)return;b.style.display=skC.ok?'':'none';
- st.textContent=!S.length?'':skC.ok?'✔ Kontur yopiq · yuza '+Math.round(skC.area)+' mm²'+(skC.holes.length?' · teshik: '+skC.holes.length:''):skC.bad?'⚠ Tarmoqlangan chiziqlar':skC.open.length?'⚠ Ochiq uchlar: '+skC.open.length:'⚠ Kontur topilmadi'}
+ st.textContent=!S.length?'':skC.ok?'✔ Kontur yopiq · '+skBB()+' · yuza '+Math.round(skC.area)+' mm²'+(skC.holes.length?' · teshik: '+skC.holes.length:''):skC.bad?'⚠ Tarmoqlangan chiziqlar':skC.open.length?'⚠ Ochiq uchlar: '+skC.open.length:'⚠ Kontur topilmadi'}
 function skExtrude(){if(!skC||!skC.ok){toast('Kontur yopiq emas');return}var th=numv('sk_th',0);if(!(th>0)){toast('Qalinlik noto‘g‘ri');return}snap();
  var p=null;D.P.forEach(function(q){if(q.sk)p=q});if(!p){p={n:'Shakl 1',x:0,y:0,w:1,h:1,d:th,z:0,mt:'body',sk:1};D.P.push(p)}p.d=th;sel=D.P.indexOf(p);refresh();toast('Extrude: '+th+' mm (kontur o‘zgarsa 3D yangilanadi)')}
 function skGeo(p){var V=function(q){return new T.Vector2(q[0],q[1])},sh=new T.Shape(skC.outer.map(V));skC.holes.forEach(function(h){sh.holes.push(new T.Path(h.map(V)))});
@@ -8087,6 +8106,7 @@ function pick3(e){if(!rn)return;var b=rn.domElement.getBoundingClientRect(),rc=n
  if(faceSel&&faceSel.area){var n=faceSel.n,ax=Math.abs(n.x)>.9?'X':Math.abs(n.y)>.9?'Y':Math.abs(n.z)>.9?'Z':'qiya',sgn=ax==='X'?n.x:ax==='Y'?n.y:n.z;toast('Yuza tanlandi: '+r1(faceSel.area)+' mm² · normal '+ax+(ax==='qiya'?'':sgn>0?'+':'−'))}}
 function SKdraw(c,w,h,tx,ac,mt){var S=SS();if(skC&&skC.outer&&D.P.some(function(p){return p.sk})){c.beginPath();[skC.outer].concat(skC.holes).forEach(function(P){P.forEach(function(q,i){i?c.lineTo(sx(q[0]),sy(q[1])):c.moveTo(sx(q[0]),sy(q[1]))});c.closePath()});c.globalAlpha=.25;c.fillStyle=ac;c.fill('evenodd');c.globalAlpha=1}
  c.lineWidth=1.6;c.strokeStyle=tx;S.forEach(function(e,i){c.strokeStyle=i===sk.i?ac:tx;c.beginPath();if(e.t==='l'){c.moveTo(sx(e.a[0]),sy(e.a[1]));c.lineTo(sx(e.b[0]),sy(e.b[1]))}else c.arc(sx(e.c[0]),sy(e.c[1]),e.r*V.k,e.t==='c'?0:-e.a0,e.t==='c'?TAU:-e.a1,true);c.stroke()});
+ if($('sk_dm')&&$('sk_dm').checked){c.font='11px sans-serif';c.textAlign='center';c.fillStyle=mt;S.forEach(function(e){var t,X,Y;if(e.t==='l'){var L=dst(e.a,e.b);if(L*V.k<60)return;t=r1(L);X=sx((e.a[0]+e.b[0])/2);Y=sy((e.a[1]+e.b[1])/2)-6}else{if(e.r*V.k<26)return;t='R'+r1(e.r);var P=ptA(e,e.t==='c'?0:e.a0+skSpan(e)/2);X=sx(P[0]);Y=sy(P[1])-6}c.fillText(t,X,Y)})}
  if(skC)skC.open.forEach(function(p){c.strokeStyle='#d33';c.lineWidth=2;c.beginPath();c.arc(sx(p[0]),sy(p[1]),7,0,TAU);c.stroke()});
  if(!SKon(tool))return;var m=mouse&&snapPt({px:sx(mouse[0]),py:sy(mouse[1]),w:mouse});c.strokeStyle=ac;c.lineWidth=1.5;c.setLineDash([5,4]);
  if(m&&sk.p.length){var a=sk.p[sk.p.length-1],f=sk.p[0];c.beginPath();if(tool==='sk_rect'){c.rect(sx(f[0]),sy(f[1]),(m[0]-f[0])*V.k,-(m[1]-f[1])*V.k)}else if(tool==='sk_circle')c.arc(sx(f[0]),sy(f[1]),dst(f,m)*V.k,0,TAU);else{c.moveTo(sx(a[0]),sy(a[1]));c.lineTo(sx(m[0]),sy(m[1]))}c.stroke();
@@ -8102,7 +8122,7 @@ function init(){
  $('bz_ld').onclick=function(){var id=+$('bz_ml').value,m=(window.__mods?window.__mods():[]).filter(function(q){return q.id===id&&q.bz})[0];if(!m){toast('Bazis moduli tanlanmagan');return}snap();D=JSON.parse(JSON.stringify(m.bz));D.t=D.t||16;editId=m.id;sel=-1;stage=null;sync();fit();updGo();refresh();toast('«'+m.name+'» ochildi — o‘zgartirib «Modulni yangilash» ni bosing')};
  $('bz_back').onclick=function(){if(D.P.some(function(p){return p.mt==='hdf'&&p.d<=6&&p.w>=D.W-1})){toast('Orqa devor allaqachon bor');return}snap();D.P.forEach(function(p){if(p.z<4){var e=Math.min(p.d-1,4-p.z);if(e>0){p.z+=e;p.d-=e}}});var n='Orqa devor';if(D.P.some(function(q){return q.n===n}))n+=' (2)';D.P.push({n:n,x:0,y:0,w:D.W,h:D.H,d:4,z:0,mt:'hdf'});sel=D.P.length-1;refresh()};
  $('bz_o').onchange=function(){var v=parseFloat(this.value);if(v>=0){D.o=v;persist()}else this.value=D.o||0};
- $('bz_cl').onclick=function(){if(!D.P.length)return;if(confirm('Butun chizma tozalansinmi?')){snap();D.P=[];sel=-1;stage=null;editId=null;updGo();refresh()}};
+ $('bz_cl').onclick=function(){if(!D.P.length&&!SS().length)return;if(confirm('Butun chizma tozalansinmi?')){snap();D.P=[];D.S=[];SKreset();faceSel=null;sel=-1;stage=null;editId=null;updGo();refresh()}};
  $('bz_t').onchange=function(){var v=parseFloat(this.value);if(v>0){D.t=v;persist()}else this.value=D.t};
  [['bz_W','W'],['bz_H','H'],['bz_D','D']].forEach(function(a){$(a[0]).onchange=function(){var v=parseFloat(this.value);if(v>=50){snap();D[a[1]]=v;fit();refresh()}else this.value=D[a[1]]}});
  $('bz_n').onchange=function(){D.name=this.value.trim()||'Yangi mebel';persist()};
@@ -8132,12 +8152,12 @@ function tapAt(q){if(SKon(tool)){SKtap(q);return}
  window.addEventListener('keydown',function(e){if(!$('bz').classList.contains('on'))return;var inp=/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName),k=e.key.toLowerCase();
   if((e.ctrlKey||e.metaKey)&&k==='z'&&!inp){e.preventDefault();e.shiftKey?redo():undo()}
   else if((e.ctrlKey||e.metaKey)&&k==='y'&&!inp){e.preventDefault();redo()}
-  else if(!inp){if(k==='escape'){stage=null;SKreset();draw()}else if((k==='delete'||k==='backspace')&&sel>=0){snap();D.P.splice(sel,1);sel=-1;refresh()}}
+  else if(!inp&&!e.ctrlKey&&!e.metaKey&&SKkey(k)){e.preventDefault()}else if(!inp){if(k==='escape'){stage=null;SKreset();draw()}else if((k==='delete'||k==='backspace')&&sel>=0){snap();D.P.splice(sel,1);sel=-1;refresh()}}
   e.stopImmediatePropagation()},true);
  var rz=function(){if($('bz').classList.contains('on')){fit();draw();rs3()}};
  window.addEventListener('resize',rz);if(window.ResizeObserver)new ResizeObserver(rz).observe($('bz'));
  document.querySelectorAll('#bz_tb2 [data-t]').forEach(function(b){b.onclick=function(){setTool(b.dataset.t)}});
- $('sk_ex').onclick=skExtrude;$('sk_th').onchange=function(){var p=null;D.P.forEach(function(q){if(q.sk)p=q});if(p&&numv('sk_th',0)>0){snap();p.d=numv('sk_th',p.d);refresh()}};
+ $('sk_ex').onclick=skExtrude;$('sk_un').onclick=undo;$('sk_rd').onclick=redo;$('sk_ft').onclick=skFit;$('sk_fn').onclick=function(){skFinish(0)};$('sk_cl').onclick=function(){skFinish(1)};$('sk_hl').onclick=skHeal;$('sk_dx').onclick=skDXF;$('sk_dm').onchange=draw;$('sk_th').onchange=function(){var p=null;D.P.forEach(function(q){if(q.sk)p=q});if(p&&numv('sk_th',0)>0){snap();p.d=numv('sk_th',p.d);refresh()}};
  $('sk_in').onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();skInput()}};
  sync();setTool('sel')}
 if($('cmode'))init();else document.addEventListener('DOMContentLoaded',init);
