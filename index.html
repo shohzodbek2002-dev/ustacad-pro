@@ -2601,14 +2601,29 @@ VIEWS.forEach(function(v){var b=document.createElement("button");b.textContent=v
  fill();fillViews=fill;[sel,add,clr].forEach(function(e){$("#views").appendChild(e)})})();
 (function(){var b=document.createElement("button");b.textContent="Sudrash: X–Y";b.onclick=function(){DZ=!DZ;b.textContent=DZ?"Sudrash: X–Z":"Sudrash: X–Y"};$("#views").appendChild(b)})();
 
-function size(){var w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);projFix()}
+function size(){var w=vp.clientWidth,h=vp.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);projFix();if(window.__wake)window.__wake(800)}
 function projFix(){var a=(vp.clientWidth||1)/(vp.clientHeight||1);if(cam.isOrthographicCamera){cam.left=-oh*a;cam.right=oh*a;cam.top=oh;cam.bottom=-oh}else cam.aspect=a;cam.updateProjectionMatrix()}
 new ResizeObserver(size).observe(vp);
+/* TEZKOR: chizish faqat harakat/o‘zgarish bo‘lganda; bo‘sh turganda 2 FPS; soyalar har 3-kadrda */
+var __act=performance.now()+2000,__fc=0,__idle=0,__lastDraw=0;
+window.__wake=function(ms){var t=performance.now()+(ms||1500);if(t>__act)__act=t};
+['pointerdown','pointerup','wheel','touchstart','touchend','keydown','input','change','click','resize'].forEach(function(e){window.addEventListener(e,function(){window.__wake(1500)},{capture:true,passive:true})});
+window.addEventListener('pointermove',function(e){if(e.buttons||e.pointerType==='touch'||e.pointerType==='pen')window.__wake(1200)},{capture:true,passive:true});
+try{ctl.addEventListener('change',function(){window.__wake(700)})}catch(e){}
+function __need(){var n=performance.now(),busy=(typeof RND_BUSY!=='undefined'&&RND_BUSY);
+ if(busy||n<__act)return 2;
+ if(n-__idle>500){__idle=n;return 1}
+ return 0}
 (function loop(){
  requestAnimationFrame(loop);
  anim.forEach(function(a){var tg=isOpen(a)?a.b:a.a;if(a.ax==="r")a.p.rotation.y+=(tg-a.p.rotation.y)*.15;else if(a.ax==="rx")a.p.rotation.x+=(tg-a.p.rotation.x)*.15;else a.p.position.z+=(tg-a.p.position.z)*.15});
  if(SPIN)SPIN(performance.now());
- if(helper)helper.update();ctl.update();renderer.render(scene,cam)
+ if(helper)helper.update();ctl.update();
+ var nd=__need();
+ if(nd){var busyR=(typeof RND_BUSY!=='undefined'&&RND_BUSY);
+  renderer.shadowMap.autoUpdate=!!busyR;
+  if(!busyR&&(nd===1||(++__fc%3===0)))renderer.shadowMap.needsUpdate=true;
+  renderer.render(scene,cam)}
 })();
 
 var ray=new THREE.Raycaster(),down=null;
@@ -6696,7 +6711,7 @@ var DEF={mode:null,spot:1,under:1,led:1,ledc:'#ffe2b0',spotI:1,ledI:1,ao:1,envI:
 function C(){var s=S.set.r3=S.set.r3||{},k;for(k in DEF)if(s[k]===undefined)s[k]=DEF[k];return s}
 var ios=/iPhone|iPod|Android/i.test(navigator.userAgent||'');
 var gl=ren.getContext(),maxTex=ren.capabilities.maxTextureSize||2048,lowGPU=maxTex<4096;
-function mode(){var c=C(),m=c.mode||((ios||lowGPU)?'pro':(maxTex>=8192?'ultra':'pro'));if(m==='standard')m='pro';if(lowGPU&&m==='ultra')m='pro';return m}
+function mode(){var c=C(),m=c.mode||((ios||lowGPU)?'light':(maxTex>=8192?'ultra':'pro'));if(m==='standard')m='pro';if(lowGPU&&m==='ultra')m='pro';return m}
 function RQpr(M){var d=window.devicePixelRatio||1,cap=ios?2:3;return Math.max(1,Math.min(Math.max(Math.min(d,cap),ios?1:(M.ss||1)),M.pr))}
 var UB=0,G=new T.Group();G.name='r3G';sc.add(G);var spotsG=new T.Group();sc.add(spotsG);
 var fpsLow=0,floorM=null,aoTex=null;
@@ -6781,7 +6796,7 @@ function apply(){
 R.post=function(){try{apply()}catch(e){console.error('r3',e)}};
 /* ---- avtomatik sifat pasaytirish (FPS) ---- */
 (function t(){var f=0,t0=performance.now();(function l(now){f++;if(now-t0>=1500){var fps=f*1000/(now-t0);f=0;t0=now;
- if(!document.hidden&&fps<16&&mode()!=='light'){if(++fpsLow>=3){fpsLow=0;var o=['light','pro','ultra'],i=o.indexOf(mode());C().mode=o[Math.max(0,i-1)];sync();R.post();P0.toast('FPS past: render rejimi '+MODES[mode()].n+' ga tushirildi')}}else fpsLow=0}requestAnimationFrame(l)})(t0)})();
+ if(!document.hidden&&fps<28&&mode()!=='light'){if(++fpsLow>=2){fpsLow=0;var o=['light','pro','ultra'],i=o.indexOf(mode());C().mode=o[Math.max(0,i-1)];sync();R.post();P0.toast('FPS past: render rejimi '+MODES[mode()].n+' ga tushirildi')}}else fpsLow=0}requestAnimationFrame(l)})(t0)})();
 /* ---- 360° avto-aylantirish ---- */
 var ar=0;(function rot(){requestAnimationFrame(rot);var c=C();if(c.autorot&&!document.hidden){var ctl=R.ctl;ctl.autoRotate=true;ctl.autoRotateSpeed=2*c.rotS}else if(R.ctl.autoRotate){R.ctl.autoRotate=false}})();
 /* ---- UI ---- */
@@ -7498,7 +7513,7 @@ function after(){
 R.post=function(){try{if(oldPost)oldPost.apply(this,arguments)}catch(e){console.error(e)}try{after()}catch(e){console.error('rq',e)}};
 /* R.post ni boshqa modullar R orqali, window.__r3api esa eski funksiya orqali chaqiradi: ikkalasini bog'laymiz */
 try{if(window.__r3api)window.__r3api.apply=R.post}catch(e){}
-setInterval(function(){try{fixAll()}catch(e){}},1500);/* xavfsizlik: rebuild'siz yaratilgan materiallar uchun */
+setInterval(function(){try{if(!document.hidden)fixAll()}catch(e){}},6000);/* xavfsizlik: rebuild'siz yaratilgan materiallar uchun */
 
 /* ---------- 7. FAST / HIGH / ULTRA tugmasi + diagnostika ---------- */
 var btn=document.createElement('button'),vw=document.getElementById('views');
