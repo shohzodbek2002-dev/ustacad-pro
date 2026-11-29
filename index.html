@@ -6688,7 +6688,7 @@ var rmq=document.getElementById('rm_q');if(rmq)rmq.addEventListener('change',fun
 var fr=0,t0=performance.now(),low=0;
 (function tick(now){fr++;if(now-t0>=1000){var f=Math.round(fr*1000/(now-t0));fr=0;t0=now;
   if(chip&&!document.hidden){chip.textContent='FPS '+f+(lite?' · yengil':'');chip.style.color=f<20?'#d33':f<40?'#c77a00':''}
-  if(!document.hidden&&P()&&f<18&&!lite&&(window.innerWidth>800||document.body.getAttribute('data-t')!=='panel')){low++;if(low>=4){lite=true;lsSet('ustonex_pro_lite',true);applyLite(true);paintBtn();say('Sekin ishlash aniqlandi: yengil grafika yoqildi')}}else low=0}
+  if(!document.hidden&&P()&&f<18&&!lite&&!(function(){try{return P().S.set.r3.lock}catch(e){return 0}})()&&(window.innerWidth>800||document.body.getAttribute('data-t')!=='panel')){low++;if(low>=4){lite=true;lsSet('ustonex_pro_lite',true);applyLite(true);paintBtn();say('Sekin ishlash aniqlandi: yengil grafika yoqildi')}}else low=0}
  requestAnimationFrame(tick)})(performance.now());
 window.addEventListener('offline',function(){say('Internet uzildi. Loyiha saqlanishda davom etadi; yuklanmagan kutubxonalar ishlamasligi mumkin.')});
 window.addEventListener('online',function(){say('Internet qayta ulandi')});
@@ -6796,7 +6796,7 @@ function apply(){
 R.post=function(){try{apply()}catch(e){console.error('r3',e)}};
 /* ---- avtomatik sifat pasaytirish (FPS) ---- */
 (function t(){var f=0,t0=performance.now();(function l(now){f++;if(now-t0>=1500){var fps=f*1000/(now-t0);f=0;t0=now;
- if(!document.hidden&&fps<28&&mode()!=='light'){if(++fpsLow>=2){fpsLow=0;var o=['light','pro','ultra'],i=o.indexOf(mode());C().mode=o[Math.max(0,i-1)];sync();R.post();P0.toast('FPS past: render rejimi '+MODES[mode()].n+' ga tushirildi')}}else fpsLow=0}requestAnimationFrame(l)})(t0)})();
+ if(!document.hidden&&fps<16&&mode()!=='light'&&!C().lock){if(++fpsLow>=3){fpsLow=0;var o=['light','pro','ultra'],i=o.indexOf(mode());C().mode=o[Math.max(0,i-1)];sync();R.post();P0.toast('FPS past: render rejimi '+MODES[mode()].n+' ga tushirildi')}}else fpsLow=0}requestAnimationFrame(l)})(t0)})();
 /* ---- 360° avto-aylantirish ---- */
 var ar=0;(function rot(){requestAnimationFrame(rot);var c=C();if(c.autorot&&!document.hidden){var ctl=R.ctl;ctl.autoRotate=true;ctl.autoRotateSpeed=2*c.rotS}else if(R.ctl.autoRotate){R.ctl.autoRotate=false}})();
 /* ---- UI ---- */
@@ -6816,7 +6816,7 @@ if(aside&&!$('r3_d')){var d=document.createElement('details');d.id='r3_d';
  '<p style="font-size:11px;color:var(--mt)">Preset: yuqori shkaf — oq mat MDF, pastki — tabiiy dub, stol usti va fartuk — marmar, devor — bej, shift — to‘q, pol — yaltiroq plitka, tutqich — qora/xrom, render PRO. «Orqaga» bilan qaytariladi.</p>'+
  '<p style="font-size:11px;color:var(--mt)">Kamera: bir barmoq — aylantirish, ikki barmoq — zoom/pan. Rakurslar yuqoridagi tugmalarda, «Saqlash» orqali kamera holati saqlanadi.</p></div>';
  var ref=aside.querySelector('details');aside.insertBefore(d,ref?ref.nextSibling:null);
- d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-m]');if(b){C().mode=b.dataset.m;P0.save();sync();R.post();P0.toast('Render: '+MODES[b.dataset.m].n)}});
+ d.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-m]');if(b){C().mode=b.dataset.m;C().lock=1;P0.save();sync();R.post();P0.toast('Render: '+MODES[b.dataset.m].n)}});
  d.addEventListener('click',function(e){if(e.target.id!=='r3_preset')return;var st=S.set,c=C();if(!S.mods.length){P0.toast('Avval oshxona modullarini qo‘shing');return}
   st.room=1;st.rc=1;st.wmat='';st.wc='#d9c9b4';st.cc='#2b2a28';st.fcer=1;st.fmat='';st.ct=st.ct||{};st.ct.on=true;st.ct.m='Marmar Karrara';
   S.mods.forEach(function(m){m.hcol=/tortma/i.test((m.name||'')+' '+(m.type||'')+' '+(m.kind||''))?'xrom':'qora';m.body=m.y>=800?'MDF mat':'Tabiiy dub';m.front=m.y>=800?'MDF mat':'Tabiiy dub'});
@@ -7522,7 +7522,7 @@ function name(k){try{return __r3api.modes[k].n}catch(e){return k}}
 function paintBtn(){btn.textContent='Sifat: '+name(curMode())}
 btn.onclick=function(){
  var o=['light','pro','ultra'],i=o.indexOf(curMode()),k=o[(i+1)%3],chip=document.querySelector('#r3_ui [data-m="'+k+'"]');
- if(chip)chip.click();else{S.set.r3=S.set.r3||{};S.set.r3.mode=k;P0.save();R.post();P0.toast('Render: '+name(k))}};
+ if(chip)chip.click();else{S.set.r3=S.set.r3||{};S.set.r3.mode=k;S.set.r3.lock=1;P0.save();R.post();P0.toast('Render: '+name(k))}};
 if(vw)vw.appendChild(btn);
 function info(){
  var el=document.getElementById('r3_inf');if(!el)return;var k=curMode(),M=__r3api.modes[k],a=rq.stats.audit;
