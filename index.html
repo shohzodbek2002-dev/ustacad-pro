@@ -2607,10 +2607,13 @@ new ResizeObserver(size).observe(vp);
 /* TEZKOR: chizish faqat harakat/o‘zgarish bo‘lganda; bo‘sh turganda 2 FPS; soyalar har 3-kadrda */
 var __act=performance.now()+2000,__fc=0,__idle=0,__lastDraw=0;
 window.__wake=function(ms){var t=performance.now()+(ms||1500);if(t>__act)__act=t};
-['pointerdown','pointerup','wheel','touchstart','touchend','keydown','input','change','click','resize'].forEach(function(e){window.addEventListener(e,function(){window.__wake(1500)},{capture:true,passive:true})});
-window.addEventListener('pointermove',function(e){if(e.buttons||e.pointerType==='touch'||e.pointerType==='pen')window.__wake(1200)},{capture:true,passive:true});
+/* TUZATISH: panel (aside/daraxt) aylantirilganda 3D qayta chizilmasin; sketch oynasi ochiqligida ham chizilmasin */
+var __SCR={pointerdown:1,pointerup:1,wheel:1,touchstart:1,touchend:1};
+function __inPanel(e){var t=e.target;return !!(t&&t.closest&&t.closest('aside,#tree'))}
+['pointerdown','pointerup','wheel','touchstart','touchend','keydown','input','change','click','resize'].forEach(function(e){window.addEventListener(e,function(ev){if(__SCR[e]&&__inPanel(ev))return;window.__wake(1500)},{capture:true,passive:true})});
+window.addEventListener('pointermove',function(e){if(__inPanel(e))return;if(e.buttons||e.pointerType==='touch'||e.pointerType==='pen')window.__wake(1200)},{capture:true,passive:true});
 try{ctl.addEventListener('change',function(){window.__wake(700)})}catch(e){}
-function __need(){var n=performance.now(),busy=(typeof RND_BUSY!=='undefined'&&RND_BUSY);
+function __need(){var __sk=document.getElementById('sk');if(__sk&&__sk.classList.contains('on'))return 0;var n=performance.now(),busy=(typeof RND_BUSY!=='undefined'&&RND_BUSY);
  if(busy||n<__act)return 2;
  if(n-__idle>500){__idle=n;return 1}
  return 0}
@@ -8004,7 +8007,7 @@ function init(){
  cvs=g('sk_c');ctx=cvs.getContext('2d');bind();fill();
  try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv&&sv.D&&sv.D.sh){D=sv.D;D.fil=D.fil||{};if(sv.M)M=sv.M;if(sv.t)g('sk_t').value=sv.t;if(sv.o)g('sk_o').value=sv.o;fill()}}catch(e){}
  tb.onclick=function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.t)setTool(b.dataset.t)};
- g('sk_u').onclick=undo;g('sk_r').onclick=redo;g('sk_d').onclick=delSel;g('sk_cz').onclick=autoClose;g('sk_ok').onclick=function(){if(tool=='spl')finishSpl();else{cur=null;draw()}};g('sk_f').onclick=fitView;g('sk_x').onclick=function(){g('sk').classList.remove('on')};
+ g('sk_u').onclick=undo;g('sk_r').onclick=redo;g('sk_d').onclick=delSel;g('sk_cz').onclick=autoClose;g('sk_ok').onclick=function(){if(tool=='spl')finishSpl();else{cur=null;draw()}};g('sk_f').onclick=fitView;g('sk_x').onclick=function(){g('sk').classList.remove('on');if(window.__wake)window.__wake(1500)};
  [].forEach.call(document.querySelectorAll('.skb button'),function(b){b.onclick=function(){g('sk').dataset.v=b.dataset.sv;syncTabs()}});
  g('sk_pt').onclick=function(){var x=nv('sk_px'),y=nv('sk_py');if(isNaN(x)||isNaN(y))return toast('X va Y ni mm da kiriting');
   if(tool=='sel'&&sel>=0&&selH>=0&&D.sh[sel]){snap();D.sh[sel].p[selH]=[x,y];commit()}else if(tool=='sel'||tool=='pan'||tool=='corner')toast('Avval chizish asbobini tanlang yoki nuqtani belgilang');else addPt([x,y])};
