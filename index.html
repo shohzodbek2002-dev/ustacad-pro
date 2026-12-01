@@ -7999,12 +7999,12 @@ if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount
 <script>
 /* Yon devor (bakavina) tag va ust orasiga mahkamlanadigan variant: 600 mm modulda tag/ust 600, yon devor 568 */
 (function(){var host=null;
-function cur(){try{var P=window.__pro;return P&&window.get?get(P.S.sel):null}catch(e){return null}}
+function cur(){try{var P=window.__pro;if(!P)return null;var a=P.S.mods;for(var i=0;i<a.length;i++)if(a[i].id===P.S.sel)return a[i];return null}catch(e){return null}}
 function inject(){var pr=document.getElementById('props');if(!pr)return;var m=cur();if(!m||['free','vanity','oval','burchak','custom'].indexOf(m.type)>=0){var o=document.getElementById('sb_row');if(o)o.remove();return}
  var row=document.getElementById('sb_row');if(!row){row=document.createElement('div');row.id='sb_row';row.style.cssText='margin:8px 0;padding:8px;border:1px solid var(--bd);border-radius:10px';
   var lb=document.createElement('label'),cb=document.createElement('input');cb.type='checkbox';cb.id='sb_cb';cb.style.cssText='width:auto;margin-right:8px';
   var tx=document.createElement('span');tx.textContent='Yon devor tag va ust orasiga mahkamlansin';lb.appendChild(cb);lb.appendChild(tx);
-  var hint=document.createElement('div');hint.id='sb_hint';hint.style.cssText='font-size:12px;color:var(--mt);margin-top:4px';row.appendChild(lb);row.appendChild(hint);
+  var hint=document.createElement('div');hint.id='sb_hint';hint.style.cssText='font-size:12px;color:var(--mt);margin-top:4px';row.appendChild(lb);row.appendChild(hint);var ab=document.createElement('button');ab.textContent='Hammasiga qo‘llash / bekor qilish';ab.style.cssText='margin-top:6px';ab.onclick=function(){var P=window.__pro,mm=cur();if(!P||!mm)return;var v=mm.sb?1:0;P.S.mods.forEach(function(q){if(['free','vanity','oval','burchak','custom'].indexOf(q.type)<0)q.sb=v});try{P.commit();P.all()}catch(e){window.__lg&&__lg(e)}};row.appendChild(ab);
   cb.onchange=function(){var mm=cur();if(!mm)return;mm.sb=cb.checked?1:0;try{__pro.commit();__pro.all()}catch(e){window.__lg&&__lg(e)}};
   pr.appendChild(row)}
  var cb2=document.getElementById('sb_cb'),h=document.getElementById('sb_hint');cb2.checked=!!m.sb;
