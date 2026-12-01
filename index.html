@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="uz"><head><meta charset="utf-8">
-<link rel="preconnect" href="https://ustacad-server.onrender.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
+<link rel="preconnect" href="https://ustacad-api.onrender.com" crossorigin><link rel="preconnect" href="https://ustacad-server.onrender.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UstaCAD 5.8 PRO — Mebel konstruktori</title>
@@ -27,7 +27,8 @@ window.__okMods=function(m){return Array.isArray(m)&&m.length<=500&&m.every(func
                  Server POST (multipart): chat_id, caption, filename, initData, document -> JSON {ok:true}
    EXTRA_CHAT_IDS - foydalanuvchidan tashqari yana kimlarga yuborilsin (server ruxsat ro'yxatida bo'lishi kerak) */
 window.USTACAD_TG={
- UPLOAD_URL:"https://ustacad-server.onrender.com/telegram",
+ UPLOAD_URL:"https://ustacad-api.onrender.com/telegram",
+ CLOUD_URL:"https://ustacad-server.onrender.com",
  EXTRA_CHAT_IDS:[],
  AUTO_SEND:true,
  SEND_OTHER_FILES:true,
@@ -3378,7 +3379,7 @@ var TGK='ustacad_tg';
 function tgCfg(){var c=window.USTACAD_TG||{},u={};try{u=JSON.parse(localStorage.getItem(TGK)||'{}')||{}}catch(e){window.__lg&&__lg(e)}
  var ex=u.extra!=null?u.extra:(c.EXTRA_CHAT_IDS||[]);if(typeof ex==='string')ex=ex.split(/[\s,;]+/);
  ex=ex.map(function(v){return String(v).trim()}).filter(function(v){return /^-?\d+$|^@\w+$/.test(v)});
- return{token:'',url:String(u.url||c.UPLOAD_URL||'').trim(),extra:ex,
+ return{token:'',url:String((u.url&&!/ustacad-server\.onrender\.com/.test(u.url)?u.url:'')||c.UPLOAD_URL||'').trim(),extra:ex,
   auto:u.auto!=null?!!u.auto:c.AUTO_SEND!==false,other:u.other!=null?!!u.other:c.SEND_OTHER_FILES!==false}}
 function tgUser(){try{var w=window.Telegram&&Telegram.WebApp;return w&&w.initDataUnsafe&&w.initDataUnsafe.user?String(w.initDataUnsafe.user.id):''}catch(e){return ''}}
 function tgChats(){var a=[],u=tgUser();if(u)a.push(u);tgCfg().extra.forEach(function(x){if(a.indexOf(x)<0)a.push(x)});return a}
@@ -5923,7 +5924,7 @@ ptRows();
 /* ===== UstaCAD 2-bosqich: Zamer rasmi + Mijozga 3D havola (alohida modul; mavjud kodga tegmaydi) ===== */
 (function(){'use strict';
 var $=function(s){return document.querySelector(s)},ZK=KEY+'_zamer',SK=KEY+'_shares',OK=KEY+'_okey';
-function base(){var u=(typeof tgCfg==='function'?tgCfg().url:'')||(window.USTACAD_TG||{}).UPLOAD_URL||'';return u.replace(/\/(telegram|upload|pro)\/?$/,'').replace(/\/+$/,'')}
+function base(){var cu=(window.USTACAD_TG||{}).CLOUD_URL;if(cu)return String(cu).replace(/\/+$/,'');var u=(typeof tgCfg==='function'?tgCfg().url:'')||(window.USTACAD_TG||{}).UPLOAD_URL||'';return u.replace(/\/(telegram|upload|pro)\/?$/,'').replace(/\/+$/,'')}
 function okey(){var k='';try{k=localStorage.getItem(OK)||''}catch(e){window.__lg&&__lg(e)}if(!k){var a=new Uint8Array(24);crypto.getRandomValues(a);k=Array.prototype.map.call(a,function(x){return('0'+x.toString(16)).slice(-2)}).join('');try{localStorage.setItem(OK,k)}catch(e){window.__lg&&__lg(e)}}return k}
 function idt(){try{return(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||''}catch(e){return''}}
 function post(path,fd){var b=base();if(!b)return Promise.reject(new Error('Server manzili (UPLOAD_URL) yo‘q'));fd.append('initData',idt());fd.append('owner',okey());
@@ -7790,7 +7791,7 @@ var MS={};function ids(){return Object.keys(MS).map(Number)}
 function el(t,css,txt,fn){var e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;if(fn)e.onclick=fn;return e}
 function mods(){return(window.S&&S.mods)||[]}
 function done(){try{commit();all()}catch(e){window.__lg&&__lg(e)}paint()}
-var bar=el('div','position:fixed;left:50%;transform:translateX(-50%);bottom:calc(60px + env(safe-area-inset-bottom,0px));display:none;gap:6px;flex-wrap:wrap;justify-content:center;background:var(--pn);border:1px solid var(--ac);border-radius:12px;padding:8px;box-shadow:var(--sh);z-index:9000;max-width:94%');
+var bar=el('div','position:fixed;left:50%;transform:translateX(-50%);bottom:calc(112px + env(safe-area-inset-bottom,0px));display:none;gap:6px;flex-wrap:wrap;justify-content:center;background:var(--pn);border:1px solid var(--ac);border-radius:12px;padding:8px;box-shadow:var(--sh);z-index:9000;max-width:94%');
 var cnt=el('b','align-self:center;padding:0 6px','');bar.appendChild(cnt);
 function btn(t,fn){var b=el('button','',t,fn);bar.appendChild(b);return b}
 btn('⧉ Nusxa',function(){var out=[];ids().forEach(function(id){var m=mods().filter(function(x){return x.id===id})[0];if(!m)return;var c=JSON.parse(JSON.stringify(m));c.id=S.next++;c.x=m.x+m.w+20;if(c.name)c.name=c.name+' (nusxa)';S.mods.push(c);out.push(c.id)});MS={};out.forEach(function(i){MS[i]=1});done()});
@@ -7830,9 +7831,113 @@ function show(){var r=check(),ov=el('div','position:fixed;inset:0;background:rgb
  r.W.slice(0,60).forEach(function(t){bx.appendChild(el('div','padding:4px 0;border-bottom:1px solid var(--bd)','⚠ '+t))});
  if(!r.E.length&&!r.W.length)bx.appendChild(el('div','','Hammasi joyida, eksport qilish mumkin.'));
  var c=el('button','margin-top:10px','Yopish',function(){ov.remove()});c.className='pr';bx.appendChild(c);ov.appendChild(bx);ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
-var pf=el('button','position:fixed;right:10px;bottom:calc(44px + env(safe-area-inset-bottom,0px));z-index:8000;box-shadow:var(--sh);padding:6px 10px;font-size:12px','✔ Preflight',show);
+var pf=el('button','position:fixed;right:10px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:8000;box-shadow:var(--sh);padding:6px 10px;font-size:12px','✔ Preflight',show);
 window.ustaPreflight=check;
 function mount(){document.body.appendChild(bar);document.body.appendChild(pf)}
+if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount)
+})();
+</script>
+
+<script>
+/* UstaCAD qo'shimcha 2: mijoz/buyurtma holati va smeta versiyalari */
+(function(){
+var KC='ustacad_crm_v1',KV='ustacad_ver_v1',ST=['Taklif','Shartnoma','Ishlab chiqarish','Montaj','Yopilgan'];
+function ld(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v||d}catch(e){return d}}
+function sv(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){alert('Xotira to‘ldi, eski versiyalarni o‘chiring');return false}}
+function el(t,css,txt,fn){var e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;if(fn)e.onclick=fn;return e}
+function fin(){try{var p=window.priceInfo();return Math.round(p.fin||p.sub||p.base||0)}catch(e){return 0}}
+function fmt(n){return Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ')+' so‘m'}
+function diff(old,cur){var o={},c={},a=[],r=[],ch=[];old.forEach(function(m){o[m.id]=m});cur.forEach(function(m){c[m.id]=m});
+ cur.forEach(function(m){if(!o[m.id])a.push(m);else if(JSON.stringify(o[m.id])!==JSON.stringify(m))ch.push(m)});
+ old.forEach(function(m){if(!c[m.id])r.push(m)});return{a:a,r:r,ch:ch}}
+function nm(m){return (m.name||'Modul')+' #'+m.id}
+function open(){var C=ld(KC,{name:'',phone:'',st:0,adv:0}),V=ld(KV,[]);
+ var ov=el('div','position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100000;display:grid;place-items:center;padding:12px'),
+ bx=el('div','background:var(--pn);color:var(--tx);border-radius:14px;max-width:560px;width:100%;max-height:86%;overflow:auto;padding:14px;box-shadow:var(--sh)');
+ function row(l,node){var d=el('label','display:block;margin:6px 0 2px;font-size:12px',l);d.appendChild(node);node.style.cssText+=';display:block;width:100%;box-sizing:border-box;margin-top:2px';return d}
+ bx.appendChild(el('h3','margin:0 0 6px','📋 Buyurtma va versiyalar'));
+ var nI=el('input');nI.value=C.name;var pI=el('input');pI.value=C.phone;pI.type='tel';
+ var sS=el('select');ST.forEach(function(t,i){var o=el('option','',t);o.value=i;sS.appendChild(o)});sS.value=C.st;
+ var aI=el('input');aI.type='number';aI.min=0;aI.value=C.adv;
+ var info=el('div','margin:8px 0;font-weight:600');
+ function upd(){var f=fin();info.textContent='Smeta: '+fmt(f)+' · Avans: '+fmt(+aI.value||0)+' · Qoldiq: '+fmt(Math.max(0,f-(+aI.value||0)))}
+ function saveC(){C={name:nI.value.slice(0,80),phone:pI.value.slice(0,30),st:+sS.value,adv:Math.max(0,+aI.value||0)};sv(KC,C);upd()}
+ [nI,pI,sS,aI].forEach(function(x){x.onchange=saveC;x.oninput=upd});
+ bx.appendChild(row('Mijoz',nI));bx.appendChild(row('Telefon',pI));bx.appendChild(row('Holati',sS));bx.appendChild(row('Avans (so‘m)',aI));bx.appendChild(info);upd();
+ bx.appendChild(el('h4','margin:12px 0 4px','Smeta versiyalari'));
+ var list=el('div');
+ var add=el('button','margin-bottom:6px','＋ Joriy holatni versiya sifatida saqlash',function(){if(!window.S)return;V.unshift({t:Date.now(),mods:JSON.parse(JSON.stringify(S.mods)),fin:fin()});V=V.slice(0,15);sv(KV,V);draw()});
+ bx.appendChild(add);bx.appendChild(list);
+ function draw(){list.textContent='';if(!V.length)list.appendChild(el('div','opacity:.7','Hali versiya yo‘q (eng ko‘pi 15 ta saqlanadi).'));
+  V.forEach(function(v,i){var box=el('div','border:1px solid var(--bd);border-radius:10px;padding:8px;margin:6px 0'),
+   d=diff(v.mods,S.mods),dp=fin()-v.fin;
+   box.appendChild(el('div','font-weight:600','v'+(V.length-i)+' · '+new Date(v.t).toLocaleString()+' · '+fmt(v.fin)));
+   box.appendChild(el('div','font-size:12px;margin:4px 0','Hozirgi bilan farq: +'+d.a.length+' qo‘shilgan, −'+d.r.length+' o‘chirilgan, ~'+d.ch.length+' o‘zgargan; narx '+(dp>=0?'+':'−')+fmt(Math.abs(dp))));
+   var det=d.a.map(function(m){return'+ '+nm(m)}).concat(d.r.map(function(m){return'− '+nm(m)}),d.ch.map(function(m){return'~ '+nm(m)}));
+   if(det.length)box.appendChild(el('div','font-size:12px;opacity:.85',det.slice(0,12).join(' · ')+(det.length>12?' …':'')));
+   var bs=el('div','display:flex;gap:6px;margin-top:6px');
+   bs.appendChild(el('button','','↩ Tiklash',function(){if(!confirm('Joriy loyiha shu versiya bilan almashtirilsinmi?'))return;S.mods=JSON.parse(JSON.stringify(v.mods));S.sel=null;try{S.next=Math.max.apply(null,S.mods.map(function(m){return m.id}).concat(S.next-1))+1;commit();all()}catch(e){window.__lg&&__lg(e)}ov.remove()}));
+   bs.appendChild(el('button','','🗑',function(){V.splice(i,1);sv(KV,V);draw()}));box.appendChild(bs);list.appendChild(box)})}
+ draw();var c=el('button','margin-top:10px','Yopish',function(){ov.remove()});c.className='pr';bx.appendChild(c);ov.appendChild(bx);ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
+var b=el('button','position:fixed;right:10px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:8000;box-shadow:var(--sh);padding:6px 10px;font-size:12px','📋 Buyurtma',open);
+function mount(){document.body.appendChild(b)}
+if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount)
+})();
+</script>
+
+<script>
+/* UstaCAD qo'shimcha 3: uz / ru / en interfeys tili (mos keladigan matnlar tarjima qilinadi) */
+(function(){
+var D=[["Tanlangan modul","Выбранный модуль","Selected module"],["Qo‘shish","Добавить","Add"],["Yopish","Закрыть","Close"],["Tekshirish","Проверить","Check"],["Yo‘q","Нет","No"],["O‘chirish","Удалить","Delete"],["Hisoblash","Рассчитать","Calculate"],["Saqlash","Сохранить","Save"],["Hamma modullar","Все модули","All modules"],["Material","Материал","Material"],["Nusxalash","Копировать","Copy"],["Boshqa","Другое","Other"],["Roverga yuborish","Отправить на Rover","Send to Rover"],["Ulashish","Поделиться","Share"],["Soni","Кол-во","Qty"],["Nomi","Название","Name"],["Variant","Вариант","Variant"],["Modul qo‘shish","Добавить модуль","Add module"],["bor","есть","yes"],["Yig‘ish chizmalari (PDF)","Сборочные чертежи (PDF)","Assembly drawings (PDF)"],["Tozalash","Очистить","Clear"],["Chuq.","Глуб.","Depth"],["To‘qnashuvni tekshirish","Проверка коллизий","Collision check"],["Rasm (PNG)","Изображение (PNG)","Image (PNG)"],["PDF hujjat","PDF-документ","PDF document"],["Boshlash","Начать","Start"],["Joylashtirish","Раскладка","Layout"],["Yuklab olish","Скачать","Download"],["Surish","Сдвиг","Shift"],["Yon","Бок","Side"],["Qo‘llash","Применить","Apply"],["Detal","Деталь","Part"],["Bor","Есть","Yes"],["Avtoga qaytarish","Вернуть авто","Reset to auto"],["Telegramga yuborish","Отправить в Telegram","Send to Telegram"],["90° burish","Повернуть на 90°","Rotate 90°"],["Narx","Цена","Price"],["Summa","Сумма","Total"],["Tur","Тип","Type"],["Orqaga","Назад","Undo"],["Oldinga","Вперёд","Redo"],["Mijoz rejimi","Режим клиента","Client mode"],["Yangi loyiha","Новый проект","New project"],["Rejim","Режим","Mode"],["Oval mebel konstruktori","Конструктор овальной мебели","Oval furniture builder"],["old+burchaklar","перед и углы","front + corners"],["faqat old","только перед","front only"],["oddiy","обычный","plain"],["mramor","мрамор","marble"],["shisha","стекло","glass"],["qopqoq","крышка","lid"],["sokol","цоколь","plinth"],["oltin","золото","gold"],["kulrang","серый","grey"],["xrom","хром","chrome"],["qora","чёрный","black"],["mis","медь","copper"],["bronza","бронза","bronze"],["nikel","никель","nickel"],["Oval mebelni yaratish","Создать овальную мебель","Create oval furniture"],["Loyiha modullari","Модули проекта","Project modules"],["Xona va devor","Комната и стена","Room and wall"],["Detallar ro‘yxati","Список деталей","Parts list"],["Hisob-kitob","Расчёт","Calculation"],["Kesish optimizeri","Оптимизатор раскроя","Cutting optimizer"],["Yig‘ish yo‘riqnomasi","Инструкция по сборке","Assembly guide"],["Texnik chizmalar","Технические чертежи","Technical drawings"],["PDF sifatida saqlash","Сохранить как PDF","Save as PDF"],["Yangi material qo‘shish","Добавить материал","Add new material"],["Yog‘och","Дерево","Wood"],["Marmar","Мрамор","Marble"],["Granit","Гранит","Granite"],["Materiallar narxi","Цены материалов","Material prices"],["Furnitura spetsifikatsiyasi","Спецификация фурнитуры","Hardware spec"],["Vertikal (yuzaga)","Вертикально (в пласть)","Vertical (face)"],["Gorizontal (chetga)","Горизонтально (в торец)","Horizontal (edge)"],["Teshik","Отверстие","Hole"],["Standart prisadka","Стандартная присадка","Standard drilling"],["Furnitura shabloni","Шаблон фурнитуры","Hardware template"],["Shablonni qo‘shish","Добавить шаблон","Add template"],["Yuza","Поверхность","Face"],["Ko‘rinish","Вид","View"],["Loyiha daraxti","Дерево проекта","Project tree"],["Qidirish…","Поиск…","Search…"],["Buyurtma","Заказ","Order"],["Preflight","Проверка перед экспортом","Preflight"],["Hisoblash","Рассчитать","Calculate"]];
+var M={ru:{},en:{}};D.forEach(function(r){M.ru[r[0]]=r[1];M.en[r[0]]=r[2]});
+var LG='uz',orig=new WeakMap(),busy=false,AT=['placeholder','title','aria-label'];
+try{LG=localStorage.getItem('ustacad_lang')||'uz'}catch(e){}
+function tr(s){if(LG==='uz')return s;var t=s.trim();if(!t)return s;var d=M[LG];if(d[t]!==undefined)return s.replace(t,d[t]);
+ var m=t.match(/^([^A-Za-zА-Яа-яʻ‘’']*)(.*?)([^A-Za-zА-Яа-яʻ‘’'…)]*)$/);if(m&&m[2]&&d[m[2]]!==undefined)return s.replace(t,m[1]+d[m[2]]+m[3]);return s}
+function node(n){if(n.nodeType===3){var p=n.parentNode;if(!p||/SCRIPT|STYLE|TEXTAREA/.test(p.nodeName))return;
+  var o=orig.has(n)?orig.get(n):n.nodeValue;if(!orig.has(n))orig.set(n,o);var v=tr(o);if(n.nodeValue!==v)n.nodeValue=v}
+ else if(n.nodeType===1){if(n.nodeName==='SCRIPT'||n.nodeName==='STYLE')return;
+  AT.forEach(function(a){if(n.hasAttribute&&n.hasAttribute(a)){var k='__o_'+a;if(n[k]===undefined)n[k]=n.getAttribute(a);var v=tr(n[k]);if(n.getAttribute(a)!==v)n.setAttribute(a,v)}});
+  for(var c=n.firstChild;c;c=c.nextSibling)node(c)}}
+function run(){busy=true;try{node(document.body)}catch(e){window.__lg&&__lg(e)}busy=false}
+var sel=document.createElement('select');sel.style.cssText='position:fixed;right:10px;top:calc(8px + env(safe-area-inset-top,0px));z-index:8000;font-size:12px;padding:3px';
+[['uz','O‘zbek'],['ru','Русский'],['en','English']].forEach(function(l){var o=document.createElement('option');o.value=l[0];o.textContent=l[1];sel.appendChild(o)});
+sel.value=LG;sel.onchange=function(){LG=sel.value;try{localStorage.setItem('ustacad_lang',LG)}catch(e){}run()};
+function mount(){document.body.appendChild(sel);run();var t=0;new MutationObserver(function(){if(busy||LG==='uz')return;clearTimeout(t);t=setTimeout(run,120)}).observe(document.body,{childList:true,subtree:true,characterData:true})}
+if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount)
+})();
+</script>
+
+<script>
+/* UstaCAD qo'shimcha 4: ombor (qoldiq) va xarid ro'yxati */
+(function(){
+var K='ustacad_stock_v1';
+function ld(){try{var v=JSON.parse(localStorage.getItem(K));return Array.isArray(v)?v.slice(0,300):[]}catch(e){return[]}}
+function sv(v){try{localStorage.setItem(K,JSON.stringify(v))}catch(e){alert('Xotira to‘ldi')}}
+function el(t,css,txt,fn){var e=document.createElement(t);if(css)e.style.cssText=css;if(txt!=null)e.textContent=txt;if(fn)e.onclick=fn;return e}
+function open(){var V=ld(),ov=el('div','position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:100000;display:grid;place-items:center;padding:12px'),
+ bx=el('div','background:var(--pn);color:var(--tx);border-radius:14px;max-width:560px;width:100%;max-height:86%;overflow:auto;padding:14px;box-shadow:var(--sh)');
+ bx.appendChild(el('h3','margin:0 0 8px','📦 Ombor va xarid ro‘yxati'));
+ var f=el('div','display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4px;margin-bottom:8px'),
+ n=el('input'),q=el('input'),u=el('input'),m=el('input');n.placeholder='Nomi (plita, furnitura…)';q.placeholder='Qoldiq';q.type='number';u.placeholder='Birlik (dona, list)';m.placeholder='Min. zaxira';m.type='number';
+ [n,q,u,m].forEach(function(x){x.style.minWidth='0'});[n,q,u,m].forEach(function(x){f.appendChild(x)});bx.appendChild(f);
+ bx.appendChild(el('button','margin-bottom:8px','＋ Qo‘shish',function(){var nm=n.value.trim().slice(0,60);if(!nm)return;
+  var ex=V.filter(function(i){return i.n.toLowerCase()===nm.toLowerCase()})[0];
+  if(ex){ex.q=+q.value||0;ex.u=u.value.slice(0,12)||ex.u;ex.m=+m.value||0}else V.push({n:nm,q:+q.value||0,u:u.value.slice(0,12)||'dona',m:+m.value||0});
+  sv(V);n.value=q.value=u.value=m.value='';draw()}));
+ var list=el('div'),buy=el('div','margin-top:10px');bx.appendChild(list);bx.appendChild(buy);
+ function draw(){list.textContent='';buy.textContent='';
+  if(!V.length)list.appendChild(el('div','opacity:.7','Hali pozitsiya yo‘q.'));
+  V.forEach(function(it,i){var r=el('div','display:flex;gap:6px;align-items:center;padding:5px 0;border-bottom:1px solid var(--bd)'),low=it.q<it.m;
+   r.appendChild(el('span','flex:1;'+(low?'color:#d33;font-weight:600':''),(low?'⚠ ':'')+it.n+' — '+it.q+' '+it.u+(it.m?' (min '+it.m+')':'')));
+   [['−',-1],['＋',1]].forEach(function(b){r.appendChild(el('button','padding:2px 9px',b[0],function(){it.q=Math.max(0,it.q+b[1]);sv(V);draw()}))});
+   r.appendChild(el('button','padding:2px 8px','🗑',function(){V.splice(i,1);sv(V);draw()}));list.appendChild(r)});
+  var need=V.filter(function(i){return i.q<i.m});buy.appendChild(el('h4','margin:0 0 4px','🛒 Xarid ro‘yxati ('+need.length+')'));
+  need.forEach(function(i){buy.appendChild(el('div','padding:2px 0',i.n+': kamida '+(i.m-i.q)+' '+i.u+' sotib olish kerak'))});
+  if(need.length)buy.appendChild(el('button','margin-top:6px','📋 Ro‘yxatni nusxalash',function(){var t=need.map(function(i){return i.n+' — '+(i.m-i.q)+' '+i.u}).join('\n');try{navigator.clipboard.writeText(t)}catch(e){prompt('Nusxa oling:',t)}}))}
+ draw();var c=el('button','margin-top:10px','Yopish',function(){ov.remove()});c.className='pr';bx.appendChild(c);ov.appendChild(bx);ov.onclick=function(e){if(e.target===ov)ov.remove()};document.body.appendChild(ov)}
+var b=el('button','position:fixed;right:10px;bottom:calc(188px + env(safe-area-inset-bottom,0px));z-index:8000;box-shadow:var(--sh);padding:6px 10px;font-size:12px','📦 Ombor',open);
+function mount(){document.body.appendChild(b)}
 if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount)
 })();
 </script>
