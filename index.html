@@ -27,7 +27,7 @@ window.__okMods=function(m){return Array.isArray(m)&&m.length<=500&&m.every(func
                  Server POST (multipart): chat_id, caption, filename, initData, document -> JSON {ok:true}
    EXTRA_CHAT_IDS - foydalanuvchidan tashqari yana kimlarga yuborilsin (server ruxsat ro'yxatida bo'lishi kerak) */
 window.USTACAD_TG={
- UPLOAD_URL:"https://ustacad-api.onrender.com/telegram",
+ UPLOAD_URL:"https://ustacad-server.onrender.com/telegram",
  CLOUD_URL:"https://ustacad-server.onrender.com",
  EXTRA_CHAT_IDS:[],
  AUTO_SEND:true,
@@ -3380,7 +3380,7 @@ var TGK='ustacad_tg';
 function tgCfg(){var c=window.USTACAD_TG||{},u={};try{u=JSON.parse(localStorage.getItem(TGK)||'{}')||{}}catch(e){window.__lg&&__lg(e)}
  var ex=u.extra!=null?u.extra:(c.EXTRA_CHAT_IDS||[]);if(typeof ex==='string')ex=ex.split(/[\s,;]+/);
  ex=ex.map(function(v){return String(v).trim()}).filter(function(v){return /^-?\d+$|^@\w+$/.test(v)});
- return{token:'',url:String((u.url&&!/ustacad-server\.onrender\.com/.test(u.url)?u.url:'')||c.UPLOAD_URL||'').trim(),extra:ex,
+ return{token:'',url:String((u.url&&!/ustacad-(server|api)\.onrender\.com/.test(u.url)?u.url:'')||c.UPLOAD_URL||'').trim(),extra:ex,
   auto:u.auto!=null?!!u.auto:c.AUTO_SEND!==false,other:u.other!=null?!!u.other:c.SEND_OTHER_FILES!==false}}
 function tgUser(){try{var w=window.Telegram&&Telegram.WebApp;return w&&w.initDataUnsafe&&w.initDataUnsafe.user?String(w.initDataUnsafe.user.id):''}catch(e){return ''}}
 function tgChats(){var a=[],u=tgUser();if(u)a.push(u);tgCfg().extra.forEach(function(x){if(a.indexOf(x)<0)a.push(x)});return a}
