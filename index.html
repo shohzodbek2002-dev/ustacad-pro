@@ -6735,8 +6735,19 @@ var DEF={mode:null,spot:1,under:1,led:1,ledc:'#ffe2b0',spotI:1,ledI:1,ao:1,envI:
 function C(){var s=S.set.r3=S.set.r3||{},k;for(k in DEF)if(s[k]===undefined)s[k]=DEF[k];return s}
 var ios=/iPhone|iPod|Android/i.test(navigator.userAgent||'');
 var gl=ren.getContext(),maxTex=ren.capabilities.maxTextureSize||2048,lowGPU=maxTex<4096;
+/* Telefon/planshetda ULTRA qotmasin: piksel zichligi, soya xaritasi va yorug'liklar kamaytiriladi */
+var touchDev=ios||(navigator.maxTouchPoints>1&&/Mac|iPad/i.test((navigator.platform||'')+(navigator.userAgent||'')));
+if(touchDev){MODES.ultra={n:'ULTRA',pr:2,ss:1,sm:2048,sh:2,spots:8,env:1,ao:2,fx:1,det:2};MODES.pro={n:'HIGH',pr:1.75,ss:1,sm:1024,sh:1,spots:5,env:1,ao:2,fx:1,det:1}}
 function mode(){var c=C(),m=c.mode||((ios||lowGPU)?'light':(maxTex>=8192?'ultra':'pro'));if(m==='standard')m='pro';if(lowGPU&&m==='ultra')m='pro';return m}
-function RQpr(M){var d=window.devicePixelRatio||1,cap=ios?2:3;return Math.max(1,Math.min(Math.max(Math.min(d,cap),ios?1:(M.ss||1)),M.pr))}
+/* Dinamik piksel zichligi (DRS): FPS tushsa aniqlik o'zi kamayadi, bo'shasa qaytadi. Sifat yuqori, qotish yo'q. */
+var DS=touchDev?0.85:1,dLast=0,dAcc=0,dN=0,dCool=0;
+function RQpr(M){var d=window.devicePixelRatio||1,cap=ios?2:3,b=Math.max(1,Math.min(Math.max(Math.min(d,cap),ios?1:(M.ss||1)),M.pr));return Math.max(.75,b*DS)}
+function drsTick(now){if(dLast){var dt=now-dLast;if(dt<250&&!document.hidden){dAcc+=dt;dN++}}dLast=now;
+ if(dAcc>=700&&dN>=6){var avg=dAcc/dN,old=DS;dAcc=0;dN=0;if(dCool>0)dCool--;
+  if(avg>40)DS=Math.max(.5,DS-(avg>60?.15:.08));else if(avg<20&&DS<1&&dCool===0)DS=Math.min(1,DS+.04);
+  if(Math.abs(DS-old)>.001){try{ren.setPixelRatio(RQpr(MODES[mode()]));var el=ren.domElement;ren.setSize(el.clientWidth,el.clientHeight,false)}catch(e){window.__lg&&__lg(e)}if(DS<old)dCool=8}}
+ requestAnimationFrame(drsTick)}
+requestAnimationFrame(drsTick);
 var UB=0,G=new T.Group();G.name='r3G';sc.add(G);var spotsG=new T.Group();sc.add(spotsG);
 var fpsLow=0,floorM=null,aoTex=null;
 function mt(c,r,m){return new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,envMapIntensity:C().envI})}
