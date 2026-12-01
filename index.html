@@ -6740,11 +6740,11 @@ var touchDev=ios||(navigator.maxTouchPoints>1&&/Mac|iPad/i.test((navigator.platf
 if(touchDev){MODES.ultra={n:'ULTRA',pr:2,ss:1,sm:2048,sh:2,spots:8,env:1,ao:2,fx:1,det:2};MODES.pro={n:'HIGH',pr:1.75,ss:1,sm:1024,sh:1,spots:5,env:1,ao:2,fx:1,det:1}}
 function mode(){var c=C(),m=c.mode||((ios||lowGPU)?'light':(maxTex>=8192?'ultra':'pro'));if(m==='standard')m='pro';if(lowGPU&&m==='ultra')m='pro';return m}
 /* Dinamik piksel zichligi (DRS): FPS tushsa aniqlik o'zi kamayadi, bo'shasa qaytadi. Sifat yuqori, qotish yo'q. */
-var DS=touchDev?0.85:1,dLast=0,dAcc=0,dN=0,dCool=0;
-function RQpr(M){var d=window.devicePixelRatio||1,cap=ios?2:3,b=Math.max(1,Math.min(Math.max(Math.min(d,cap),ios?1:(M.ss||1)),M.pr));return Math.max(.75,b*DS)}
+var DS=1,dLast=0,dAcc=0,dN=0,dCool=0;
+function RQpr(M){var d=window.devicePixelRatio||1,cap=ios?2:3,b=Math.max(1,Math.min(Math.max(Math.min(d,cap),ios?1:(M.ss||1)),M.pr));return Math.max(Math.min(1.5,b),b*DS)}
 function drsTick(now){if(dLast){var dt=now-dLast;if(dt<250&&!document.hidden){dAcc+=dt;dN++}}dLast=now;
  if(dAcc>=700&&dN>=6){var avg=dAcc/dN,old=DS;dAcc=0;dN=0;if(dCool>0)dCool--;
-  if(avg>40)DS=Math.max(.5,DS-(avg>60?.15:.08));else if(avg<20&&DS<1&&dCool===0)DS=Math.min(1,DS+.04);
+  if(avg>40)DS=Math.max(.6,DS-(avg>60?.12:.06));else if(avg<20&&DS<1&&dCool===0)DS=Math.min(1,DS+.04);
   if(Math.abs(DS-old)>.001){try{ren.setPixelRatio(RQpr(MODES[mode()]));var el=ren.domElement;ren.setSize(el.clientWidth,el.clientHeight,false)}catch(e){window.__lg&&__lg(e)}if(DS<old)dCool=8}}
  requestAnimationFrame(drsTick)}
 requestAnimationFrame(drsTick);
@@ -6812,7 +6812,7 @@ function apply(){
  try{ren.setPixelRatio(RQpr(M));ren.shadowMap.enabled=true;
   ren.shadowMap.type=M.sh>1?T.PCFSoftShadowMap:T.PCFShadowMap;
   if(P0.sun){P0.sun.castShadow=M.sh>0;P0.sun.shadow.mapSize.set(M.sm||512,M.sm||512);if(P0.sun.shadow.map){P0.sun.shadow.map.dispose();P0.sun.shadow.map=null}
-   P0.sun.shadow.radius=M.sh>1?3:1;P0.sun.shadow.bias=-.0002;P0.sun.shadow.normalBias=.004}
+   P0.sun.shadow.radius=M.sh>1?3:1;P0.sun.shadow.bias=(M.sm||0)>=4096?-.0002:-.0006;P0.sun.shadow.normalBias=(M.sm||0)>=4096?.004:.016}
   sc.environment=M.env?(R.env||sc.environment):null;R.root.traverse(function(o){if(o.isMesh&&o.material&&!Array.isArray(o.material)&&o.material.isMeshStandardMaterial){var mu=o.material.userData;if(mu.r3b===undefined)mu.r3b=o.material.envMapIntensity==null?1:o.material.envMapIntensity;
    o.material.envMapIntensity=M.env?mu.r3b*cfg.envI*(cfg.night?.15:1)*((M.fx&&cfg.refl&&o.material.metalness>.5)?1.6:1):0}});
   ren.toneMappingExposure=.92+.08*cfg.envI;P0.size()}catch(e){window.__lg&&__lg(e)}
@@ -7950,6 +7950,19 @@ function open(){var V=ld(),ov=el('div','position:fixed;inset:0;background:rgba(0
 var b=el('button','position:fixed;right:10px;bottom:calc(188px + env(safe-area-inset-bottom,0px));z-index:8000;box-shadow:var(--sh);padding:6px 10px;font-size:12px','📦 Ombor',open);
 function mount(){document.body.appendChild(b)}
 if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount)
+})();
+</script>
+
+<script>
+/* Qo'shimcha tugmalar va til tanlagichni yuqori asboblar qatoriga ko'chirish (ustma-ust tushmasligi uchun) */
+(function(){var tries=0,T=['✔ Preflight','📋 Buyurtma','📦 Ombor'];
+function go(){var q=document.getElementById('rq_q');if(!q||!q.parentNode){if(++tries<40)setTimeout(go,500);return}
+ var bar=q.parentNode,cls=q.className;
+ Array.prototype.slice.call(document.body.children).forEach(function(n){
+  if(n.tagName==='BUTTON'&&T.indexOf((n.textContent||'').trim())>=0){n.style.cssText='';n.className=cls;n.style.flex='0 0 auto';n.style.whiteSpace='nowrap';bar.appendChild(n)}
+  else if(n.tagName==='SELECT'&&n.querySelector('option[value="ru"]')){n.style.cssText='position:static;width:auto;flex:0 0 auto;font-size:13px;padding:6px 8px;margin:0;min-width:0;max-width:92px';n.className=cls;bar.appendChild(n)}});
+ var bb=document.querySelector('div[style*="border:1px solid var(--ac)"]');if(bb&&bb.style.position==='fixed')bb.style.bottom='calc(112px + env(safe-area-inset-bottom,0px))'}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(go,300)});else setTimeout(go,300)
 })();
 </script>
 
