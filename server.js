@@ -812,6 +812,7 @@ function createApp(cfg) {
       r = await fetch(cfg.tgBase + '/bot' + cfg.tgToken + '/sendDocument', { method: 'POST', body: fd, signal: ac.signal });
       j = await r.json().catch(() => null);
     } catch (e) {
+      console.warn('[TG-FETCH]', e && e.name, redact(cfg, e && e.message), e && e.cause && e.cause.code);
       throw new HttpErr(e && e.name === 'AbortError' ? 504 : 502, e && e.name === 'AbortError' ? 'Telegram javob bermadi (vaqt tugadi)' : 'Telegramga ulanib bo\'lmadi');
     } finally { clearTimeout(tm); }
     if (!r.ok || !j || j.ok !== true) throw new HttpErr(502, 'Telegram: ' + redact(cfg, (j && j.description) || ('HTTP ' + r.status)).slice(0, 160));
@@ -863,6 +864,7 @@ function createApp(cfg) {
     } catch (e) {
       const status = e instanceof HttpErr ? e.status : 500;
       if (!(e instanceof HttpErr)) console.error('Ichki xato:', redact(cfg, e && e.message));
+      console.warn('[REQ]', req.method, req.url, status, redact(cfg, e && e.message), '| origin:', origin || '-');
       if (status === 429 || status === 503) cors['Retry-After'] = status === 429 ? '30' : '5';
       send(res, status, { ok: false, error: e instanceof HttpErr ? e.message : 'Ichki server xatosi' }, cors);
     }
