@@ -6742,7 +6742,7 @@ function mode(){var c=C(),m=c.mode||((ios||lowGPU)?'light':(maxTex>=8192?'ultra'
 /* Dinamik piksel zichligi (DRS): FPS tushsa aniqlik o'zi kamayadi, bo'shasa qaytadi. Sifat yuqori, qotish yo'q. */
 var DS=1,dLast=0,dAcc=0,dN=0,dCool=0;
 function RQpr(M){var d=window.devicePixelRatio||1,cap=ios?2:3,b=Math.max(1,Math.min(Math.max(Math.min(d,cap),ios?1:(M.ss||1)),M.pr));return Math.max(Math.min(1.5,b),b*DS)}
-function drsTick(now){if(dLast){var dt=now-dLast;if(dt<250&&!document.hidden){dAcc+=dt;dN++}}dLast=now;
+function drsTick(now){if(window.__photoBusy){dLast=0;dAcc=0;dN=0;requestAnimationFrame(drsTick);return}if(dLast){var dt=now-dLast;if(dt<250&&!document.hidden){dAcc+=dt;dN++}}dLast=now;
  if(dAcc>=700&&dN>=6){var avg=dAcc/dN,old=DS;dAcc=0;dN=0;if(dCool>0)dCool--;
   if(avg>40)DS=Math.max(.6,DS-(avg>60?.12:.06));else if(avg<20&&DS<1&&dCool===0)DS=Math.min(1,DS+.04);
   if(Math.abs(DS-old)>.001){try{ren.setPixelRatio(RQpr(MODES[mode()]));var el=ren.domElement;ren.setSize(el.clientWidth,el.clientHeight,false)}catch(e){window.__lg&&__lg(e)}if(DS<old)dCool=8}}
@@ -7955,7 +7955,7 @@ if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount
 
 <script>
 /* Qo'shimcha tugmalar va til tanlagichni yuqori asboblar qatoriga ko'chirish (ustma-ust tushmasligi uchun) */
-(function(){var tries=0,T=['✔ Preflight','📋 Buyurtma','📦 Ombor'];
+(function(){var tries=0,T=['📸 Foto-render','✔ Preflight','📋 Buyurtma','📦 Ombor'];
 function go(){var q=document.getElementById('rq_q');if(!q||!q.parentNode){if(++tries<40)setTimeout(go,500);return}
  var bar=q.parentNode,cls=q.className;
  Array.prototype.slice.call(document.body.children).forEach(function(n){
@@ -7963,6 +7963,30 @@ function go(){var q=document.getElementById('rq_q');if(!q||!q.parentNode){if(++t
   else if(n.tagName==='SELECT'&&n.querySelector('option[value="ru"]')){n.style.cssText='position:static;width:auto;flex:0 0 auto;font-size:13px;padding:6px 8px;margin:0;min-width:0;max-width:92px';n.className=cls;bar.appendChild(n)}});
  var bb=document.querySelector('div[style*="border:1px solid var(--ac)"]');if(bb&&bb.style.position==='fixed')bb.style.bottom='calc(112px + env(safe-area-inset-bottom,0px))'}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(go,300)});else setTimeout(go,300)
+})();
+</script>
+
+<script>
+/* UstaCAD: 📸 Foto-render. Ko'p kadrni (sub-piksel siljitish + yumshoq soya) o'rtalashtirib, silliq, yuqori sifatli rasm beradi */
+(function(){var busy=false;
+function H(i,b){var f=1,r=0;while(i>0){f/=b;r+=f*(i%b);i=Math.floor(i/b)}return r}
+var btn=document.createElement('button');btn.textContent='📸 Foto-render';btn.style.cssText='position:fixed;right:10px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:8000;padding:6px 10px;font-size:12px';
+btn.onclick=function(){
+ if(busy)return;var P=window.__pro,R=window.__r3;if(!P||!R||!R.cam||!P.renderer){alert('3D hali tayyor emas');return}
+ var ren=P.renderer,sc=R.scene,cam=R.cam,sun=P.sun,el=ren.domElement,touch=navigator.maxTouchPoints>1,N=touch?24:48,k=0;
+ busy=true;window.__photoBusy=true;
+ var oldPR=ren.getPixelRatio(),cw=el.clientWidth,ch=el.clientHeight,pr=Math.min(3,Math.max(oldPR,2)),sp=sun?sun.position.clone():null,acc,ctx,W,Hh;
+ function restore(){try{cam.clearViewOffset()}catch(e){}try{if(sp)sun.position.copy(sp)}catch(e){}try{ren.setPixelRatio(oldPR);ren.setSize(cw,ch,false)}catch(e){}window.__photoBusy=false;busy=false;btn.textContent='📸 Foto-render'}
+ try{ren.setPixelRatio(pr);ren.setSize(cw,ch,false);W=el.width;Hh=el.height;acc=document.createElement('canvas');acc.width=W;acc.height=Hh;ctx=acc.getContext('2d')}catch(e){window.__lg&&__lg(e);restore();return}
+ function step(){
+  if(k>=N){restore();acc.toBlob(function(b){if(b&&window.dl)dl('ustacad-foto-render.png',b,'image/png')},'image/png');return}
+  try{var jx=H(k+1,2)-.5,jy=H(k+1,3)-.5;cam.setViewOffset(W,Hh,jx,jy,W,Hh);
+   if(sp){var a=H(k+1,5)*6.2832,rr=.3*Math.sqrt(H(k+1,7));sun.position.set(sp.x+Math.cos(a)*rr,sp.y+(H(k+1,11)-.5)*.25,sp.z+Math.sin(a)*rr)}
+   ren.render(sc,cam);ctx.globalAlpha=1/(k+1);ctx.drawImage(el,0,0);k++;btn.textContent='📸 '+k+'/'+N;requestAnimationFrame(step)}
+  catch(e){window.__lg&&__lg(e);restore()}}
+ requestAnimationFrame(step)};
+function mount(){document.body.appendChild(btn)}
+if(document.body)mount();else document.addEventListener('DOMContentLoaded',mount)
 })();
 </script>
 
