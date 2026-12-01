@@ -2609,6 +2609,26 @@ function fit(dir){
 var VIEWS=[["Perspektiv",[1,.7,1.4]],["Old",[0,0,1]],["Orqa",[0,0,-1]],["Chap",[-1,0,0]],["O‘ng",[1,0,0]],["Yuqori",[0,1,.001]],["Markazlash",null]];
 VIEWS.forEach(function(v){var b=document.createElement("button");b.textContent=v[0];b.onclick=function(){fit(v[1]||undefined)};$("#views").appendChild(b)});
 [["Ortho",toggleOrtho],["Rentgen",function(){XR=!XR;rebuild()}]].forEach(function(v){var b=document.createElement("button"),on=false;b.textContent=v[0];b.onclick=function(){on=!on;b.style.borderColor=on?"var(--ac)":"";b.style.color=on?"var(--ac)":"";v[1]()};$("#views").appendChild(b)});
+/* ---- YIG'ISH ANIMATSIYASI (yuqori panel tugmasi) ---- */
+(function(){var b=document.createElement("button"),raf=0,run=false;b.id="asmBtn";b.textContent="▶ Yig‘ish";b.title="Mebelni detal-detal yig‘ish animatsiyasi (qayta bosish — to‘xtatish)";
+function resetSlider(){XP=0;try{var sl=document.querySelector("#views input[type=range]");if(sl)sl.value=0}catch(e){}}
+function stop(fin){cancelAnimationFrame(raf);run=false;b.textContent="▶ Yig‘ish";b.style.borderColor="";root.traverse(function(o){if(o.isMesh)o.visible=o.userData.__v!==undefined?o.userData.__v:true;delete o.userData.__v});if(fin)applyExplode()}
+b.onclick=function(){if(run){stop(true);return}
+ applyExplode();var M=[];
+ root.children.forEach(function(g){var m=get(g.userData.id),cy=m?m.h/2000:0;g.children.forEach(function(o){if(!o.isMesh)return;if(!o.userData.p0)o.userData.p0=o.position.clone();var q=o.userData.p0;
+  M.push({o:o,q:q.clone(),e:new THREE.Vector3(q.x*1.8,cy+(q.y-cy)*1.8+.35,q.z*1.8+.25),k:g.position.y+q.y,x:g.position.x+q.x})})});
+ if(!M.length){toast("Yig‘ish uchun detal yo‘q");return}
+ resetSlider();
+ /* tartib: pastdan yuqoriga, so‘ng chapdan o‘ngga */
+ M.sort(function(a,c){return (a.k-c.k)||(a.x-c.x)});
+ var n=M.length,dur=520,st=Math.min(70,2600/n),t0=performance.now();
+ M.forEach(function(x){x.o.userData.__v=x.o.visible;x.o.visible=false;x.o.position.copy(x.e)});
+ run=true;b.textContent="■ To‘xtatish";b.style.borderColor="var(--ac,#e08a3c)";
+ (function f(t){var T=t-t0,i,x,u,done=true;
+  for(i=0;i<n;i++){x=M[i];u=Math.max(0,Math.min(1,(T-i*st)/dur));if(u<1)done=false;if(u>0)x.o.visible=x.o.userData.__v!==false;
+   u=1-Math.pow(1-u,3);x.o.position.lerpVectors(x.e,x.q,u)}
+  if(!done)raf=requestAnimationFrame(f);else stop(true)})(t0)};
+var w=$("#views"),sl=w.querySelector("label");sl?w.insertBefore(b,sl):w.appendChild(b)})();
 (function(){var l=document.createElement("label"),i=document.createElement("input");l.style.cssText="background:var(--pn);border:1px solid var(--bd);border-radius:8px;padding:3px 8px;font-size:12px;display:flex;align-items:center;gap:6px";l.textContent="Portlatish";i.type="range";i.min=0;i.max=100;i.value=0;i.style.cssText="width:90px;padding:0";i.oninput=function(){XP=+i.value;applyExplode()};l.appendChild(i);$("#views").appendChild(l)})();
 (function(){var sel=document.createElement("select"),add=document.createElement("button"),clr=document.createElement("button");sel.style.cssText="width:auto;padding:4px;font-size:12px";add.textContent="＋ Ko‘rinish";clr.textContent="✕";clr.title="Saqlangan ko‘rinishlarni o‘chirish";
  function fill(){sel.innerHTML='<option value="">Saqlangan ko‘rinishlar</option>';(S.set.views||[]).forEach(function(v,i){var o=document.createElement("option");o.value=i;o.textContent=v.n;sel.appendChild(o)})}
