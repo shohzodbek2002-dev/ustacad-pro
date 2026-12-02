@@ -837,21 +837,44 @@ function listUI(){var D=FD.D,h="<h4>Shakllar ro‘yxati ("+D.items.length+")</h4
   h+="<button data-li='"+i+"'"+(i===FD.sel?" class='on'":"")+">#"+(i+1)+" "+ic+" "+(OPS[o.op]||o.op)+(o.op==='groove'||o.op==='pocket'?" "+f3(o.depth):"")+(o.bk?" ↺":"")+"</button>"});
  h+="</div><h4>Hammasiga qo‘llash</h4><div class='g'>"+sel('Operatsiya','b_op',[['auto',OPN.auto],['groove',OPN.groove],['flute',OPN.flute],['pocket',OPN.pocket],['cutin',OPN.cutin],['outside',OPN.outside]],'groove')+inp('Chuqurlik (mm)','b_dp','3')+"</div><div class='row'><button id='b_go'>Hamma shaklga qo‘llash</button><button id='b_clr'>🗑 Hammasini o‘chirish</button></div>";
  return h}
+function fPts(it){return C.ccw(C.dedupe(it.k==='rc'?C.rrPts(it.x,it.y,it.w,it.h,it.rr):it.pts))}
 function filUI(it){var ok=it&&(it.k==='rc'||(it.k==='pl'&&it.closed));if(!ok)return'';
- return "<h4>Burchaklarni yumaloqlash (qavariq burchaklar)</h4><div class='g'>"+inp('Radius (mm)','fl_r','10')+"</div><div class='row'><button id='fl_go'>Yumaloqlash</button></div>"}
+ var P=fPts(it),n=P.length,opts=[['all','Barcha burchaklar']],i;
+ for(i=0;i<n&&opts.length<61;i++){var a=P[(i+n-1)%n],b=P[i],c=P[(i+1)%n],e1=[b[0]-a[0],b[1]-a[1]],e2=[c[0]-b[0],c[1]-b[1]],l1=Math.hypot(e1[0],e1[1]),l2=Math.hypot(e2[0],e2[1]);
+  if(l1<1e-6||l2<1e-6)continue;var al=Math.atan2(Math.abs(e1[0]*e2[1]-e1[1]*e2[0]),e1[0]*e2[0]+e1[1]*e2[1]);if(al<.12)continue;
+  var cv=(e1[0]*e2[1]-e1[1]*e2[0])>0;opts.push([String(i),'№'+(opts.length)+' ('+f3(b[0])+'; '+f3(b[1])+') '+(cv?'qavariq':'botiq')+' · 1-qirra '+f3(l1)+', 2-qirra '+f3(l2)+' mm'])}
+ return "<h4>Burchaklarni yumaloqlash (ega)</h4><div class='g'>"+inp('Radius (mm)','fl_r','10')+sel('Qaysi burchak','fl_m',[['out','Tashqariga (qavariq burchak)'],['in','Ichkariga (botiq burchak)'],['both','Ikkalasi ham']],'out')+"</div>"+
+ "<div class='g'>"+sel('Bitta burchakni tanlash','fl_c',opts,'all')+"</div>"+
+ "<div class='g'>"+inp('1-qirrada to‘g‘ri qoladi (mm)','fl_q1','')+inp('2-qirrada to‘g‘ri qoladi (mm)','fl_q2','')+"</div>"+
+ "<div class='fdhint' style='position:static;margin:2px 0'>Bitta burchak tanlanib, «qoladi» yozilsa — egri chiziq shu qirra uchidan qolgan uzunlikdan keyin boshlanadi (ikki tomonga turlicha berish mumkin). Bo‘sh qoldirsangiz radius ishlaydi.</div>"+
+ "<div class='row'><button id='fl_go'>Yumaloqlash</button></div>"}
 function bindMore(sh,g,D,it){if(FD.tab!=='shape')return;
  sh.querySelectorAll('[data-li]').forEach(function(b){b.onclick=function(){FD.sel=parseInt(b.dataset.li,10);sheet();draw()}});
  var bg=g('b_go');if(bg)bg.onclick=function(){var op=g('b_op').value,dp=Math.max(.1,Math.min(D.T+5,num(g('b_dp').value,3)));if(!D.items.length)return;hist();
   var skip=0;D.items.forEach(function(o){if((op==='pocket'||op==='cutin'||op==='outside')&&o.k==='pl'&&!o.closed){skip++;return}o.op=op;if(op==='groove'||op==='pocket'||op==='flute')o.depth=dp;else if(!(o.depth>0))o.depth=3});
   sheet();draw();toast('Qo‘llandi: '+(D.items.length-skip)+' ta'+(skip?' ('+skip+' ta ochiq chiziq o‘tkazib yuborildi)':''))};
  var bc=g('b_clr');if(bc)bc.onclick=function(){if(Date.now()-(FD.clrT||0)>3500){FD.clrT=Date.now();toast('Hamma shakl o‘chadi. Tasdiqlash uchun yana bosing');return}FD.clrT=0;hist();D.items=[];FD.sel=-1;sheet();draw();toast('Chizma tozalandi (↶ bilan qaytarish mumkin)')};
- var fg=g('fl_go');if(fg&&it)fg.onclick=function(){var r=Math.max(.5,num(g('fl_r').value,10)),pts=it.k==='rc'?C.rrPts(it.x,it.y,it.w,it.h,it.rr):it.pts;
-  var P=C.ccw(C.dedupe(pts)),ins=C.offLoops(P,r),out=[];ins.forEach(function(q){C.offLoops(q,-r).forEach(function(z){out.push(z)})});
-  if(!out.length){toast('Radius juda katta');return}hist();
+ var fg=g('fl_go');if(fg&&it)fg.onclick=function(){var r=Math.max(.5,num(g('fl_r').value,10)),P=fPts(it),n=P.length,md=(g('fl_m')&&g('fl_m').value)||'out',cs=g('fl_c')?g('fl_c').value:'all',q1=g('fl_q1')?parseFloat(String(g('fl_q1').value).replace(',','.')):NaN,q2=g('fl_q2')?parseFloat(String(g('fl_q2').value).replace(',','.')):NaN,out=[],msg;
+  if(cs!=='all'&&(q1>=0||q2>=0)){
+   var ci=parseInt(cs,10),a=P[(ci+n-1)%n],b=P[ci],c=P[(ci+1)%n],e1=[b[0]-a[0],b[1]-a[1]],e2=[c[0]-b[0],c[1]-b[1]],l1=Math.hypot(e1[0],e1[1]),l2=Math.hypot(e2[0],e2[1]),cr=e1[0]*e2[1]-e1[1]*e2[0],al=Math.atan2(Math.abs(cr),e1[0]*e2[0]+e1[1]*e2[1]);
+   var t1=q1>=0?l1-q1:(q2>=0?l2-q2:0),t2=q2>=0?l2-q2:t1;if(!(q1>=0))t1=t2;
+   t1=Math.min(t1,l1*.98);t2=Math.min(t2,l2*.98);
+   if(!(t1>.3)||!(t2>.3)){toast('«Qoladi» qiymati qirra uzunligidan kichik bo‘lsin ('+f3(l1)+' va '+f3(l2)+' mm)');return}
+   var k=(4/3)*Math.tan(al/4)/Math.tan(al/2),T1=[b[0]-e1[0]/l1*t1,b[1]-e1[1]/l1*t1],T2=[b[0]+e2[0]/l2*t2,b[1]+e2[1]/l2*t2],C1=[T1[0]+(b[0]-T1[0])*k,T1[1]+(b[1]-T1[1])*k],C2=[T2[0]+(b[0]-T2[0])*k,T2[1]+(b[1]-T2[1])*k],m=Math.max(8,Math.ceil(al/(Math.PI/36))),z,q=[];
+   for(z=0;z<=m;z++){var u=z/m,v=1-u;q.push([v*v*v*T1[0]+3*v*v*u*C1[0]+3*v*u*u*C2[0]+u*u*u*T2[0],v*v*v*T1[1]+3*v*v*u*C1[1]+3*v*u*u*C2[1]+u*u*u*T2[1]])}
+   var R=[],w;for(w=0;w<n;w++){if(w===ci)q.forEach(function(p){R.push(p)});else R.push(P[w])}
+   out=[R];msg='Burchak yumaloqlandi (1-qirrada '+f3(l1-t1)+' mm, 2-qirrada '+f3(l2-t2)+' mm qoldi)'}
+  else{
+   if(cs!=='all'){toast('Bitta burchak uchun «qoladi» (mm) yozing, yoki «Barcha burchaklar»ni tanlang');return}
+   var cur=[P];function rnd(L,x,y){var R=[];L.forEach(function(q){C.offLoops(q,x).forEach(function(w){C.offLoops(w,y).forEach(function(z){R.push(z)})})});return R}
+   if(md==='out'||md==='both')cur=rnd(cur,r,-r);
+   if(md==='in'||md==='both')cur=rnd(cur,-r,r);
+   out=cur;msg='Burchaklar yumaloqlandi (R'+f3(r)+', '+(md==='in'?'ichkariga':md==='both'?'ikkala tomonga':'tashqariga')+')';}
+  if(!out.length||!out[0]){toast('Radius juda katta');return}hist();
   var base={k:'pl',closed:true,op:it.op,depth:it.depth};if(it.bk)base.bk=1;
   var first=clone(base);first.pts=out[0];first.nh=out[0].length>40?1:0;D.items[FD.sel]=first;
   out.slice(1).forEach(function(z){var o=clone(base);o.pts=z;o.nh=1;D.items.push(o)});
-  sheet();draw();toast('Burchaklar yumaloqlandi (R'+f3(r)+')')}}
+  sheet();draw();toast(msg)}}
 function svgOut(D){var o=[],W=D.W,H=D.H,fo=C.rrPts(0,0,W,H,D.R);
  function d(P,cl){return 'M'+P.map(function(p){return f3(p[0])+' '+f3(p[1])}).join(' L')+(cl?' Z':'')}
  o.push('<svg xmlns="http://www.w3.org/2000/svg" width="'+f3(W)+'mm" height="'+f3(H)+'mm" viewBox="0 0 '+f3(W)+' '+f3(H)+'">');
