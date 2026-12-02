@@ -3830,6 +3830,21 @@ function shBind(el,m){var add=el.querySelector('#sh_add');if(!add)return;
 
 Object.keys(GEN).forEach(function(k){var b=document.createElement('button');b.textContent='⚙ '+k;b.className='pr';b.style.gridColumn='1/-1';b.onclick=function(){addGen(k)};$('#tpl').appendChild(b)});
 
+/* ---- Egri tagli panel: 3 ta o‘lcham bilan (erkin modul sifatida) ---- */
+function egPts(E,R,Lh,F){var Ly=R-Lh,P=[[0,R],[E,R],[E,0]],k,n=14,u,sm;if(!(F>0&&F<E-50))F=Math.round(E*.35);
+ for(k=1;k<=n;k++){u=k/n;sm=u*u*(3-2*u);P.push([Math.round((E-(E-F)*u)*10)/10,Math.round(Ly*sm*10)/10])}
+ P.push([0,Ly]);return P}
+(function(){var tp=$('#tpl');if(!tp)return;var d=document.createElement('details');d.style.gridColumn='1/-1';
+ d.innerHTML='<summary>📐 Egri tagli panel (3 o‘lcham bilan)</summary><p style="font-size:12px;color:var(--mt);margin:4px 0">Tepasi tekis, o‘ng tomoni tik, pastki chizig‘i chapdan tekis boshlanib o‘ngga egilib tushadi. Hamma o‘lcham mm da.</p><div class="g"><label>Tepa eni<input id="eg_e" type="number" value="900"></label><label>O‘ng tomon balandligi<input id="eg_r" type="number" value="800"></label><label>Chap tomon balandligi<input id="eg_l" type="number" value="400"></label><label>Tekis qism uzunligi (0 = avto)<input id="eg_f" type="number" value="0"></label><label>Qalinlik<input id="eg_t" type="number" value="18"></label><label>Joylashuv<select id="eg_o"><option value="v">Tik (fasad kabi)</option><option value="s">Yon (yon devor kabi)</option><option value="h">Tekis (tokcha kabi)</option></select></label></div><div class="row"><button class="pr" id="eg_go">Yasash</button></div>';
+ tp.appendChild(d);
+ $('#eg_go').onclick=function(){var E=+$('#eg_e').value,R=+$('#eg_r').value,Lh=+$('#eg_l').value,F=+$('#eg_f').value,T=+$('#eg_t').value,O=$('#eg_o').value;
+  if(typeof frDef!=='function'){toast('Erkin konstruktor yuklanmagan');return}
+  if(!(E>=100&&E<=4000&&R>=100&&R<=3000)){toast('Eni 100–4000, balandlik 100–3000 mm bo‘lishi kerak');return}
+  if(!(Lh>=10&&Lh<R)){toast('Chap tomon balandligi 10 dan katta va o‘ng tomondan kichik bo‘lishi kerak');return}
+  if(!(T>=3&&T<=100)){toast('Qalinlik 3–100 mm');return}
+  addMod('free',{fr:{parts:[frDef({n:'Egri tagli panel',mode:'poly',cl:true,pts:egPts(E,R,Lh,F),th:T,ori:O,ed:'all'})]},name:'Egri tagli panel',w:E,h:R,d:T,body:'LDSP oq',front:'LDSP oq'});
+  toast('Egri tagli panel yaratildi')}})();
+
 
 function drwsCP(r,x0,w,H,D,n){var t=18,fh=Math.floor((H-4)/n)-2,bw=w-2*t-26,bd=D-50,bh=fh-40,i,y;
  for(i=0;i<n;i++){y=2+i*(fh+2);r.push({n:'Tortma fasadi',w:w-4,h:fh,d:18,x:x0+2,y:y,z:D,mt:'front'},{n:'Tortma yon devori',w:16,h:bh,d:bd,x:x0+t+13,y:y+20,z:20,mt:'body'},{n:'Tortma yon devori',w:16,h:bh,d:bd,x:x0+t+13+bw-16,y:y+20,z:20,mt:'body'},{n:'Tortma orqa devori',w:bw-32,h:bh,d:16,x:x0+t+13+16,y:y+20,z:20+bd-16,mt:'body'},{n:'Tortma tubi',w:bw-32,h:4,d:bd-16,x:x0+t+13+16,y:y+20,z:20,mt:'hdf'})}}
