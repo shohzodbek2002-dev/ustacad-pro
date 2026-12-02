@@ -1590,6 +1590,36 @@ function frUI(){var an=document.getElementById('vtd')||document.getElementById('
   return{a:a,b:b,c:c,e1:e1,e2:e2,l1:l1,l2:l2,al:al,cv:(cr*(ar>=0?1:-1))>0}}
  function rPts(g,t1,t2){var b=g.b,k=(4/3)*Math.tan(g.al/4)/Math.tan(g.al/2),T1=[b[0]-g.e1[0]/g.l1*t1,b[1]-g.e1[1]/g.l1*t1],T2=[b[0]+g.e2[0]/g.l2*t2,b[1]+g.e2[1]/g.l2*t2],C1=[T1[0]+(b[0]-T1[0])*k,T1[1]+(b[1]-T1[1])*k],C2=[T2[0]+(b[0]-T2[0])*k,T2[1]+(b[1]-T2[1])*k],m=Math.max(8,Math.ceil(g.al/(Math.PI/36))),z,q=[];
   for(z=0;z<=m;z++){var u=z/m,v=1-u;q.push([Math.round((v*v*v*T1[0]+3*v*v*u*C1[0]+3*v*u*u*C2[0]+u*u*u*T2[0])*10)/10,Math.round((v*v*v*T1[1]+3*v*v*u*C1[1]+3*v*u*u*C2[1]+u*u*u*T2[1])*10)/10])}return q}
+
+ function rcBuild(rc){var x0=rc.x0,y0=rc.y0,w=rc.w,h=rc.h,V=[[x0,y0],[x0+w,y0],[x0+w,y0+h],[x0,y0+h]],KC=['bl','br','tr','tl'],KS=['b','r','t','l'],
+  UI=[[0,1],[-1,0],[0,-1],[1,0]],UO=[[1,0],[0,1],[-1,0],[0,-1]],NS=[[0,1],[-1,0],[0,-1],[1,0]],E=[],k,j,N=14;
+  function slerp(a,b,t){var an=Math.acos(Math.max(-1,Math.min(1,a[0]*b[0]+a[1]*b[1])));if(an<1e-6)return a;var s1=Math.sin((1-t)*an)/Math.sin(an),s2=Math.sin(t*an)/Math.sin(an);return[s1*a[0]+s2*b[0],s1*a[1]+s2*b[1]]}
+  for(k=0;k<4;k++){var c=rc.cn[KC[k]],v=V[k],r=c?Math.min(c[0],Math.min(w,h)/2):0;
+   if(!c||!(r>0.2)){E.push({i:v,o:v,m:[]});continue}
+   var ui=UI[k],uo=UO[k],ip=[v[0]+ui[0]*r,v[1]+ui[1]*r],op=[v[0]+uo[0]*r,v[1]+uo[1]*r],m=[],cen,a,b;
+   if(c[1]==='in'){cen=v;a=ui;b=uo}else{cen=[v[0]+(ui[0]+uo[0])*r,v[1]+(ui[1]+uo[1])*r];a=[(ip[0]-cen[0])/r,(ip[1]-cen[1])/r];b=[(op[0]-cen[0])/r,(op[1]-cen[1])/r]}
+   for(j=1;j<N;j++){var d=slerp(a,b,j/N);m.push([cen[0]+r*d[0],cen[1]+r*d[1]])}
+   E.push({i:ip,o:op,m:m})}
+  var out=[];
+  for(k=0;k<4;k++){var e=E[k],nx=E[(k+1)%4];out.push(e.i);e.m.forEach(function(q){out.push(q)});if(e.o!==e.i||e.m.length)out.push(e.o);
+   var sd=rc.sd[KS[k]];
+   if(sd&&sd[0]>0){var A=e.o,B=nx.i,cx=B[0]-A[0],cy=B[1]-A[1],ch=Math.hypot(cx,cy),hh=ch/2,R=Math.max(sd[0],hh*1.0001),n=NS[k],sg=sd[1]==='in'?1:-1,base=Math.sqrt(R*R-hh*hh),t;
+    for(t=1;t<24;t++){var f=t/24,d=(f-.5)*ch,disp=sg*(Math.sqrt(Math.max(0,R*R-d*d))-base);out.push([A[0]+cx*f+n[0]*disp,A[1]+cy*f+n[1]*disp])}}}
+  var res=[];out.forEach(function(q){var l=res[res.length-1];if(!l||Math.hypot(q[0]-l[0],q[1]-l[1])>1e-6)res.push([Math.round(q[0]*10)/10,Math.round(q[1]*10)/10])});
+  if(res.length>2&&Math.hypot(res[0][0]-res[res.length-1][0],res[0][1]-res[res.length-1][1])<1e-6)res.pop();return res}
+ function rcGet(p){var T=p.pts,sg=JSON.stringify(T);if(p.rc&&p.rc.sig===sg)return p.rc;
+  if(T.length!==4)return null;var b=frBB(T),ok=T.every(function(q){return(Math.abs(q[0]-b.x0)<1e-6||Math.abs(q[0]-b.x0-b.w)<1e-6)&&(Math.abs(q[1]-b.y0)<1e-6||Math.abs(q[1]-b.y0-b.h)<1e-6)});
+  if(!ok||b.w<1||b.h<1)return null;return{x0:b.x0,y0:b.y0,w:b.w,h:b.h,sd:{},cn:{},sig:''}}
+ function rcDo(kind,key){var p=mod()&&fp();if(!p)return;if(top){toast('«Yuqori kontur» rejimida emas, oddiy kontur rejimiga qayting');return}
+  var rc=rcGet(p);if(!rc){toast('Avval «To‘rtburchak» tugmasini bosing (eni va balandligini yozing)');return}
+  var r=parseFloat(document.getElementById('fr_sr').value),dir=document.getElementById('fr_sd').value,nm={b:'Past tomon',t:'Yuqori tomon',l:'Chap tomon',r:'O‘ng tomon',bl:'Past-chap burchak',br:'Past-o‘ng burchak',tl:'Yuqori-chap burchak',tr:'Yuqori-o‘ng burchak'}[key],msg;
+  if(kind==='x'){rc.sd={};rc.cn={};msg='To‘g‘ri to‘rtburchakka qaytdi'}
+  else{if(isNaN(r)||r<0){toast('Radiusni mm da yozing');return}
+   var tgt=kind==='s'?rc.sd:rc.cn;
+   if(r===0){delete tgt[key];msg=nm+': to‘g‘ri qilindi'}
+   else if(kind==='s'){var ch=(key==='b'||key==='t')?rc.w:rc.h,mn=ch/2;if(r<mn){msg='Radius tomon yarmidan kichik bo‘lmasin: '+(Math.ceil(mn*10)/10)+' mm ga o‘zgartirildi';r=Math.ceil(mn*10)/10}else msg=nm+': '+r+' mm radius, '+(dir==='in'?'ichkariga':'tashqariga');tgt[key]=[r,dir]}
+   else{var mx=Math.min(rc.w,rc.h)/2;if(r>mx){msg='Burchak radiusi ko‘pi bilan '+(Math.floor(mx*10)/10)+' mm ('+(Math.floor(mx*10)/10)+' ga o‘zgartirildi)';r=Math.floor(mx*10)/10}else msg=nm+': '+r+' mm radius, '+(dir==='in'?'ichkariga':'tashqariga');tgt[key]=[r,dir]}}
+  var pts=rcBuild(rc),T=p.pts;T.length=0;pts.forEach(function(q){T.push(q)});rc.sig=JSON.stringify(T);p.rc=rc;p.cl=true;p.mode='poly';sel=-1;sel2ui();fit();all();commit();toast(msg)}
  function rinfo(){try{var el=document.getElementById('fr_rinfo'),p=fp();if(!el)return;if(!p||sel<0){el.textContent='Nuqtani tanlang (bosing) — shu yerda qirra uzunliklari chiqadi.';return}var T=tg(p),g=rGeo(T,p.cl,sel);el.textContent=g?('Nuqta №'+(sel+1)+' ('+(g.cv?'qavariq':'botiq')+'): 1-qirra '+g.l1.toFixed(1)+' mm, 2-qirra '+g.l2.toFixed(1)+' mm'):'Bu nuqtani yumaloqlab bo‘lmaydi (chekka yoki to‘g‘ri chiziq)'}catch(e){window.__lg&&__lg(e)}}
  function info(){var p=fp(),m=fm(),el=document.getElementById('fr_info');if(!el||!m)return;var er=p?frChk(p):[],P=freeParts(m),e=0;P.forEach(function(x){e+=x.e});el.textContent=(p?'Tanlangan: '+p.n+' · nuqta: '+tg(p).length+(er.length?' · ⚠ '+er.join(', '):' · kontur yopiq va to‘g‘ri ✓'):'')+' | Detallar: '+P.length+' · Kromka: '+e.toFixed(2)+' m';rinfo()}
  function sel2ui(){var p=fp();['n','th','px','py','pz','rot','sc','tp','tw','bd','R','C','ori','mat','ed','op','sw'].forEach(function(k){var e=document.getElementById('fr_'+k);if(e&&p)e.value=p[k]==null?'':p[k]});var q=p&&tg(p)[sel];document.getElementById('fr_vx').value=q?q[0]:'';document.getElementById('fr_vy').value=q?q[1]:'';
@@ -1610,7 +1640,12 @@ function frUI(){var an=document.getElementById('vtd')||document.getElementById('
  '<div class="g"><label>Nomi<input id="fr_n" type="text" maxlength="30"></label><label>Material<select id="fr_mat">'+mo(MK,'LDSP oq')+'</select></label>'+num('th','Qalinlik (Extrude/Push-Pull)')+num('px','Surish X')+num('py','Surish Y')+num('pz','Surish Z')+num('rot','Rotate °')+num('sc','Scale %')+num('tp','Taper yuqori %')+num('tw','Twist °')+num('bd','Bend °')+num('R','Fillet R')+num('C','Chamfer')+
  '<label>Joylashuv<select id="fr_ori"><option value="h">Tekis (plan)</option><option value="v">Tik (old)</option><option value="s">Yon</option></select></label><label>Kromka<select id="fr_ed"><option value="all">Hamma tomon</option><option value="str">Faqat tekis</option><option value="no">Yo‘q</option></select></label><label>Operatsiya<select id="fr_op"><option value="add">Qo‘shish</option><option value="sub">Ayirish (o‘yiq)</option></select></label><label style="grid-column:1/-1">Sweep yo‘li (x:z; x:z; ...)<input id="fr_sw" type="text" placeholder="0:0; 0:300; 300:600"></label></div>'+
  '<div class="row"><button data-pp="5">Push +5</button><button data-pp="-5">Pull −5</button><input id="fr_off" type="number" value="10" style="width:80px"><button id="fr_offb">Offset qo‘llash</button></div>'+
- '<div style="margin-top:10px;font-weight:700;font-size:13px">Burchakni yumaloqlash (ichkariga / tashqariga)</div>'+
+ '<div style="margin-top:10px;font-weight:700;font-size:14px">Oson usul: to‘rtburchak → egri</div>'+
+'<p style="font-size:12px;color:var(--mt);margin:4px 0">1) Yuqorida «To‘rtburchak» tugmasini bosing. 2) Radius yozing va yo‘nalishni tanlang. 3) Egri qilinadigan tomon yoki burchak tugmasini bosing. Radius 0 bo‘lsa, shu joy to‘g‘ri bo‘ladi.</p>'+
+'<div class="g"><label>Radius (mm)<input id="fr_sr" type="number" inputmode="decimal" step="any" value="300"></label><label>Yo‘nalish<select id="fr_sd"><option value="in">Ichkariga</option><option value="out">Tashqariga</option></select></label></div>'+
+'<div class="chips" style="margin-top:6px"><button data-rc="s:t">⬆ Yuqori tomon</button><button data-rc="s:b">⬇ Past tomon</button><button data-rc="s:l">⬅ Chap tomon</button><button data-rc="s:r">➡ O‘ng tomon</button></div>'+
+'<div class="chips" style="margin-top:6px"><button data-rc="c:tl">↖ Burchak</button><button data-rc="c:tr">↗ Burchak</button><button data-rc="c:bl">↙ Burchak</button><button data-rc="c:br">↘ Burchak</button><button data-rc="x:">⟲ To‘g‘ri qilish</button></div>'+
+'<div style="margin-top:10px;font-weight:700;font-size:13px">Qo‘shimcha: tanlangan nuqtani yumaloqlash</div>'+
 '<p id="fr_rinfo" style="font-size:12px;color:var(--mt);margin:4px 0"></p>'+
 '<div class="g"><label>1-qirrada to‘g‘ri qoladi (mm)<input id="fr_q1" type="number" inputmode="decimal" step="any"></label><label>2-qirrada to‘g‘ri qoladi (mm)<input id="fr_q2" type="number" inputmode="decimal" step="any"></label></div>'+
 '<div class="row"><button id="fr_rnd">Tanlangan nuqtani yumaloqlash</button></div>'+
@@ -1618,6 +1653,7 @@ function frUI(){var an=document.getElementById('vtd')||document.getElementById('
 '<div class="row"><button id="fr_rall">Hamma burchakni yumaloqlash</button></div>'+
  '<div class="row"><button id="fr_dxf">Kontur DXF</button><button id="fr_chk">Tekshirish</button></div><p id="fr_info" style="font-size:12px;color:var(--mt)"></p>';
  an.parentNode.insertBefore(d,an.nextSibling);cv=document.getElementById('fr_cv');cx=cv.getContext('2d');
+ d.addEventListener('click',function(e){var b=e.target&&e.target.closest?e.target.closest('[data-rc]'):null;if(!b)return;var a=b.getAttribute('data-rc').split(':');rcDo(a[0],a[1])});
  function rApply(T,out,p){T.length=0;out.forEach(function(q){T.push(q)});p.mode='poly';sel=-1;sel2ui();all();commit()}
  document.getElementById('fr_rnd').onclick=function(){var p=mod()&&fp();if(!p)return;var T=tg(p);if(sel<0){toast('Avval yumaloqlanadigan nuqtani tanlang (bosing)');return}
   var g=rGeo(T,p.cl,sel);if(!g){toast('Bu nuqtani yumaloqlab bo‘lmaydi');return}
@@ -1635,8 +1671,8 @@ function frUI(){var an=document.getElementById('vtd')||document.getElementById('
  function rd(){var p=fp();if(!p)return;['th','px','py','pz','rot','sc','tp','tw','bd','R','C'].forEach(function(k){var v=parseFloat(document.getElementById('fr_'+k).value);if(!isNaN(v))p[k]=v});p.th=Math.max(1,Math.min(200,p.th));p.sc=Math.max(5,p.sc);p.tp=Math.max(5,p.tp);p.R=Math.max(0,p.R);p.C=Math.max(0,p.C);
   ['n','ori','mat','ed','op','sw'].forEach(function(k){p[k]=document.getElementById('fr_'+k).value});var m=fm();if(m)plist()}
  d.addEventListener('input',function(e){var id=e.target.id||'';if(id==='fr_vx'||id==='fr_vy'){var p=fp(),q=p&&tg(p)[sel];if(q){var v=parseFloat(e.target.value);if(!isNaN(v)){q[id==='fr_vx'?0:1]=v;apply()}}return}
-  if(/^fr_(gw|gh|snap|off|ps|cl|q1|q2|rr|rm)$/.test(id)){if(id==='fr_snap'){snap=parseFloat(e.target.value)||0;draw()}return}if(id.indexOf('fr_')===0&&fp()){rd();apply()}});
- d.addEventListener('change',function(e){var id=e.target.id||'';if(id==='fr_ps'){pi=+e.target.value;sel=-1;top=false;sel2ui();fit();draw();return}if(id==='fr_cl'){var p=fp();if(p){p.cl=e.target.checked;apply();commit()}return}if(id.indexOf('fr_')===0&&fm()&&!/^fr_(gw|gh|snap|off|vx|vy|q1|q2|rr|rm)$/.test(id)||id==='fr_vx'||id==='fr_vy')commit()});
+  if(/^fr_(gw|gh|snap|off|ps|cl|q1|q2|rr|rm|sr|sd)$/.test(id)){if(id==='fr_snap'){snap=parseFloat(e.target.value)||0;draw()}return}if(id.indexOf('fr_')===0&&fp()){rd();apply()}});
+ d.addEventListener('change',function(e){var id=e.target.id||'';if(id==='fr_ps'){pi=+e.target.value;sel=-1;top=false;sel2ui();fit();draw();return}if(id==='fr_cl'){var p=fp();if(p){p.cl=e.target.checked;apply();commit()}return}if(id.indexOf('fr_')===0&&fm()&&!/^fr_(gw|gh|snap|off|vx|vy|q1|q2|rr|rm|sr|sd)$/.test(id)||id==='fr_vx'||id==='fr_vy')commit()});
  document.getElementById('fr_new').onclick=function(){addMod('free',{fr:{parts:[frDef()]},name:'Erkin modul',w:600,h:18,d:400,body:'LDSP oq',front:'LDSP oq'});pi=0;sel=-1;last='';toast('Erkin modul yaratildi')};
  document.getElementById('fr_add').onclick=function(){var m=mod();if(!m)return;m.fr.parts.push(frDef({n:'Detal '+(m.fr.parts.length+1)}));pi=m.fr.parts.length-1;plist();sel2ui();fit();draw();all();commit()};
  document.getElementById('fr_dup').onclick=function(){var m=mod(),p=fp();if(!m||!p)return;var c=JSON.parse(JSON.stringify(p));c.n=p.n+' nusxa';c.px+=50;m.fr.parts.splice(pi+1,0,c);pi++;plist();sel2ui();all();commit()};
