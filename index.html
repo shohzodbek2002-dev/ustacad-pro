@@ -2662,6 +2662,22 @@ function lgM(m){var k=m.lgc||'qora',n='Qora metall';HFIN.forEach(function(f){if(
 function lgApply(g,m,B){var lg=m.lg,y=+m.y||0;if(!lg||lg==='yo‘q'||y<=5)return;var w=m.w,d=m.d;
  if(lg==='sokol'){box(g,w-4,y-2,16,0,-y/2,d/2-70,B,'Sokol');return}
  if(lg==='bor'){var M=lgM(m),ox=Math.max(20,w/2-50),oz=Math.max(20,d/2-50);[[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){var c=new THREE.Mesh(new THREE.CylinderGeometry(.022,.017,(y-2)/1000,18),M);c.position.set(q[0]*ox/1000,-y/2000,q[1]*oz/1000);c.castShadow=true;c.userData.part='Oyoq';g.add(c)})}}
+
+/* Kiyim quvuri balandligi: eng baland bo‘lim ichida, bo‘lim tepasidan 50 mm pastda (kiyim osiladigan bo‘lim) */
+function railY(m){var t=m.t||18,h=m.h,lo=t,hi=h-t,Z=window.zones(m),ys=[],i,c=[],k;
+ if(Z.A)hi=Z.A.yA-t/2;if(Z.D){if(Z.D.top)hi=Math.min(hi,Z.yS-t/2);else lo=Z.yS+t/2}
+ for(i=1;i<=(m.shelves||0);i++)ys.push(shY(m,i));ys.sort(function(a,b){return a-b});
+ var b0=lo;ys.forEach(function(y){c.push([b0,y-t/2]);b0=y+t/2});c.push([b0,hi]);
+ c=c.filter(function(q){return q[1]-q[0]>150});if(!c.length)return Math.max(t+60,h-100);
+ var ok=c.filter(function(q){return q[1]-50<=1950}),pool=ok.length?ok:c,best=pool[0];
+ pool.forEach(function(q){var hq=q[1]-q[0],hb=best[1]-best[0];if(hq>hb+40||(Math.abs(hq-hb)<=40&&q[1]>best[1]))best=q});
+ return Math.max(best[0]+40,best[1]-50)}
+/* Eshik petlyasi (kosali sharnir): kosa eshik orqasida, yelka yon devorga plankaga ulanadi */
+function hingeSet(p,s,Hh,t){var ft=18,pos=hinges(Hh),HMt=new THREE.MeshStandardMaterial({color:0xc4c8cc,metalness:.85,roughness:.3});
+ pos.forEach(function(y0){var y=-Hh/2+y0,cup=new THREE.Mesh(new THREE.CylinderGeometry(.0175,.0175,.003,28),HMt);cup.rotation.x=Math.PI/2;cup.position.set(s*22.5/1000,y/1000,(-ft/2-1.5)/1000);cup.userData.part='Petlya';p.add(cup);
+  var px=s*(t-2+1),pz=-ft/2-30,cx=s*22.5,cz=-ft/2-3,dx=px-cx,dz=pz-cz,len=Math.hypot(dx,dz),arm=new THREE.Mesh(new THREE.BoxGeometry(len/1000,12/1000,3/1000),HMt);
+  arm.position.set((cx+px)/2/1000,y/1000,(cz+pz)/2/1000);arm.rotation.y=Math.atan2(-dz,dx);arm.userData.part='Petlya';p.add(arm);
+  var pl=new THREE.Mesh(new THREE.BoxGeometry(2/1000,46/1000,24/1000),HMt);pl.position.set(px/1000,y/1000,pz/1000);pl.userData.part='Petlya';p.add(pl)})}
 function buildMod(m){if(m.type==='free')return buildFree(m);if(m.type==='vanity')return buildVan(m);if(m.type==='oval')return buildOval(m);if(m.type==='burchak')return buildCorner(m);if(m.type==='custom')return buildCustom(m);
  var g=new THREE.Group();g.userData.id=m.id;g.position.set(m.x/1000,m.y/1000,(m.z||0)/1000);
  var t=m.t,w=m.w,h=m.h,d=m.d,B=matN(m.body),F=matN(m.front,.45),HD=mat(0xd8cfbf,.9),HM=mat(0x777b80,.3),ft=18,i;try{lgApply(g,m,B)}catch(e){window.__lg&&__lg(e)}
@@ -2673,7 +2689,8 @@ function buildMod(m){if(m.type==='free')return buildFree(m);if(m.type==='vanity'
  if(A0){var nas=Math.round(+m.ash||0),ka;box(g,w-2*t,t,d,0,A0.yA,0,B,"Tokcha (antresol polkasi)");for(ka=1;ka<=nas;ka++)box(g,w-2*t,t,d-20,0,(A0.yA+t/2)+(h-t-A0.yA-t/2)*ka/(nas+1),-6,B,"Tokcha (antresol)")}
  var si,so;for(si=1;si<=m.shoes;si++){so=box(g,w-2*t,t,d-60,0,t+(h-2*t)*si/(m.shoes+1),30,B,"Poyabzal tokchasi");so.rotation.x=.3}
  var BK=new THREE.MeshStandardMaterial({color:0x9aa0a6,transparent:true,opacity:.5,metalness:.6,roughness:.3});for(si=0;si<m.basket;si++)box(g,w-2*t-30,120,d-80,0,t+70+si*170,15,BK,"Savat");
- if(m.rail>0){var cg=new THREE.Mesh(new THREE.CylinderGeometry(.0125,.0125,(w-2*t)/1000,16),HM);cg.rotation.z=Math.PI/2;cg.position.set(0,(h-100)/1000,0);cg.castShadow=true;cg.userData.part="Kiyim quvuri";g.add(cg)}
+ if(m.rail>0){var ry=railY(m),rlen=w-2*t-6,cg=new THREE.Mesh(new THREE.CylinderGeometry(.0125,.0125,rlen/1000,20),HM);cg.rotation.z=Math.PI/2;cg.position.set(0,ry/1000,0);cg.castShadow=true;cg.userData.part="Kiyim quvuri";g.add(cg);
+  [-1,1].forEach(function(sx){box(g,8,46,34,sx*(w/2-t-4),ry,0,HM,"Kiyim quvuri ushlagichi")})}
  var L=layout(m),a0=anim.length;
  for(i=0;i<L.n;i++){
   var p=new THREE.Group(),Fi=F,fo=(m.fx||{})[i]||{};if(fo.mat&&MATS[fo.mat]!==undefined)Fi=matN(fo.mat,.45);var fm2=(fo.ft||fo.hd||fo.oy||fo.fr!=null)?Object.assign({},m,{ftype:fo.ft||(fo.oy?'oymali':m.ftype),handle:fo.hd||m.handle,oy:fo.oy||m.oy,fr:fo.fr!=null?fo.fr:m.fr}):m;
@@ -2689,7 +2706,7 @@ function buildMod(m){if(m.type==='free')return buildFree(m);if(m.type==='vanity'
   }else{
    var left=(L.n===1)||(i<L.n/2),cx=-w/2+2+i*(L.W+2)+L.W/2,hx=left?cx-L.W/2:cx+L.W/2,s=left?1:-1;
    p.position.set(hx/1000,(L.Y0!=null?(L.Y0+L.Hh/2):h/2)/1000,(d/2+ft/2)/1000);
-   fasad(p,L.W,L.Hh,s*L.W/2,0,Fi,fm2,"Eshik");handle(p,fm2,s*(L.W-30),hy(m,L.Hh),'v');
+   fasad(p,L.W,L.Hh,s*L.W/2,0,Fi,fm2,"Eshik");handle(p,fm2,s*(L.W-30),hy(m,L.Hh),'v');try{hingeSet(p,s,L.Hh,t)}catch(e){window.__lg&&__lg(e)}
    anim.push({p:p,ax:"r",a:0,b:(left?-1:1)*1.83,m:m,i:i})
   }
   g.add(p)
