@@ -138,6 +138,31 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (max-width:800px){input,select,textarea{font-size:16px}}
 #pr_cv,#pr_svg{max-width:100%}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+/* === Yangi ko'rinish (video uslubi): och fon, ko'k urg'u, o'ng vertikal panel === */
+:root{--bg:#e9ecf1;--pn:#fff;--tx:#1b2230;--mt:#6a7587;--ac:#3b6fe0;--ac2:#5a86ea;--bd:#e0e4eb;--in:#f2f4f8;--sh:0 1px 2px rgba(20,30,50,.06),0 6px 20px rgba(20,30,50,.08);--r:14px}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12151b;--pn:#1b2029;--tx:#eaeef5;--mt:#98a2b3;--ac:#6b9bff;--ac2:#85adff;--bd:#2c3340;--in:#242b36;--sh:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.35)}}
+:root[data-theme="dark"]{--bg:#12151b;--pn:#1b2029;--tx:#eaeef5;--mt:#98a2b3;--ac:#6b9bff;--ac2:#85adff;--bd:#2c3340;--in:#242b36;--sh:0 1px 2px rgba(0,0,0,.35),0 6px 20px rgba(0,0,0,.35)}
+body{font-family:Inter,"SF Pro Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--pn);border-bottom:0;box-shadow:0 1px 0 var(--bd);padding:8px 14px;gap:8px}
+.logo{background:linear-gradient(135deg,var(--ac2),var(--ac));border-radius:10px}
+header button{border-radius:12px;background:var(--pn);box-shadow:var(--sh);border-color:var(--bd);font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+header button.pr,button.pr{background:var(--ac);border-color:var(--ac);color:#fff}
+header .pill svg{width:16px;height:16px}
+button{border-radius:10px}button:hover{border-color:var(--ac)}
+details{border-radius:16px;border-color:var(--bd)}
+summary{text-transform:none;letter-spacing:.1px;font-size:13px;font-weight:700;color:var(--tx)}
+aside{background:var(--bg);width:340px}
+#vp{background:#3a4049}
+#views button{border-radius:999px;background:rgba(255,255,255,.92);color:#1b2230}
+#rail{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;gap:2px;padding:6px;max-height:calc(100% - 20px);overflow-y:auto;background:var(--pn);border:1px solid var(--bd);border-radius:18px;box-shadow:var(--sh);scrollbar-width:none}
+#rail::-webkit-scrollbar{display:none}
+#rail button{display:flex;flex-direction:column;align-items:center;gap:3px;width:62px;padding:7px 2px 6px;border:1px solid transparent;border-radius:12px;background:transparent;box-shadow:none;color:var(--tx);font-size:10px;font-weight:600;line-height:1.1;min-height:0}
+#rail button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#rail button:hover{background:var(--in);border-color:transparent}
+#rail button.on{background:color-mix(in srgb,var(--ac) 14%,var(--pn));border-color:color-mix(in srgb,var(--ac) 45%,transparent);color:var(--ac)}
+body.cl #rail{display:none}
+@media(max-width:800px){#rail{top:46px;transform:none;max-height:calc(100% - 56px)}#rail button{width:54px}header .pill span{display:none}}
 </style></head><body data-t="panel">
 <div id="ux-warn" role="alert"></div>
 <script>
@@ -8497,4 +8522,38 @@ body[data-t="3d"] #fsb{display:block;position:absolute;right:10px;top:10px;z-ind
 }catch(e){window.__lg&&__lg(e)}})();
 </script>
 
+<script>
+/* O'ng vertikal panel va yuqori tugmalar: mavjud bo'limlarni ochadi (yangi funksiya qo'shmaydi) */
+window.addEventListener('load',function(){setTimeout(function(){try{
+var I={m:'<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+k:'<path d="M3 20V9l9-5 9 5v11"/><path d="M3 14h18M9 20v-6M15 20v-6"/>',
+p:'<path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/>',
+x:'<path d="M4 20V5h16"/><path d="M4 20h16"/><path d="M9 20V10h6v10"/>',
+j:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="14" r="3"/><path d="M8 7h8"/>',
+t:'<path d="M12 3l1.8 5.4H19l-4.3 3.2 1.6 5.4L12 14l-4.3 3 1.6-5.4L5 8.4h5.2z"/>',
+n:'<path d="M12 3v18M16 7.5c0-1.7-1.8-3-4-3s-4 1.3-4 3 1.8 2.6 4 3 4 1.3 4 3-1.8 3-4 3-4-1.3-4-3"/>',
+h:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',
+r:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>',
+c:'<path d="M4 20l4-1L19 8l-3-3L5 16z"/><path d="M14 7l3 3"/>',
+l:'<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 00-4 10.5c.6.6 1 1.3 1 2.1V16h6v-.4c0-.8.4-1.5 1-2.1A6 6 0 0012 3z"/>',
+e:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/>',
+q:'<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+z:'<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
+d:'<path d="M12 3v18M16 7.5c0-1.7-1.8-3-4-3s-4 1.3-4 3 1.8 2.6 4 3 4 1.3 4 3-1.8 3-4 3-4-1.3-4-3"/>'};
+function svg(k){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+I[k]+'</svg>'}
+var items=[['Modullar','m','Modul qo'],['Oshxona','k','Tayyor oshxona'],['Loyiha','p','Loyiha modullari'],['Xona','x','Xona va devor'],['Jihozlar','j','Jihozlar'],['Material','t','PBR materiallar'],['Narxlar','n','Hisob-kitob'],['Texnolog','h','Prisadka PRO'],['Raskroy','r','Kesish optimizeri'],['Chizma','c','Texnik chizmalar'],['LED','l','LED LIGHT'],['Eksport','e','Eksport va import']];
+function find(s){var ds=document.querySelectorAll('aside details');for(var i=0;i<ds.length;i++){var sm=ds[i].querySelector(':scope>summary');if(sm&&sm.textContent.indexOf(s)>-1)return ds[i]}return null}
+var rail=document.createElement('div');rail.id='rail';rail.setAttribute('role','toolbar');rail.setAttribute('aria-label','Asboblar');
+function openSec(s,btn){var d=find(s);if(!d){var t=document.getElementById('toast');return}
+ var was=d.open&&btn.classList.contains('on');
+ document.querySelectorAll('aside details').forEach(function(x){if(x!==d&&!x.contains(d))x.open=false});
+ d.open=!was;rail.querySelectorAll('button').forEach(function(b){b.classList.remove('on')});
+ if(d.open){btn.classList.add('on');var a=document.querySelector('aside');a.scrollTo({top:Math.max(0,d.offsetTop-a.offsetTop-8),behavior:'smooth'})}}
+items.forEach(function(it){if(!find(it[2]))return;var b=document.createElement('button');b.type='button';b.title=it[0];b.innerHTML=svg(it[1])+'<span>'+it[0]+'</span>';b.onclick=function(){openSec(it[2],b)};rail.appendChild(b)});
+var vp=document.getElementById('vp');if(vp&&rail.children.length)vp.appendChild(rail);
+/* yuqori o'ng tugmalar: Loyiha / Buyurtma / Narx */
+var hd=document.querySelector('header'),sp=hd&&hd.querySelector('.sp');
+[['Loyiha','q','Eksport va import'],['Buyurtma','z','Buyurtma jurnali'],['Narx','d','Hisob-kitob']].forEach(function(it){if(!find(it[2]))return;var b=document.createElement('button');b.type='button';b.className='pill';b.innerHTML=svg(it[1])+'<span>'+it[0]+'</span>';b.onclick=function(){var r=[].filter.call(rail.querySelectorAll('button'),function(x){return 0})[0];var d=find(it[2]);document.querySelectorAll('aside details').forEach(function(x){if(x!==d)x.open=false});d.open=true;rail.querySelectorAll('button').forEach(function(x){x.classList.remove('on')});var a=document.querySelector('aside');a.scrollTo({top:Math.max(0,d.offsetTop-a.offsetTop-8),behavior:'smooth'})};hd.insertBefore(b,sp.nextSibling)});
+}catch(e){window.__lg&&__lg(e)}},50)});
+</script>
 </body></html>
