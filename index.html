@@ -4743,7 +4743,7 @@ var HG={cup:35,edge:22.5,cd:11.5,gap:2,end:100,fl:{h:64,w:22,sp:45,off:9.5},pl:{
 function cupDepth(ft){ft=+ft||18;return ft>=16?HG.cd:Math.max(4,ft-5)}
 function hingeN(H,W,ft){var n=H<=900?2:H<=1600?3:H<=2000?4:5;if(W>0){var kg=W*H*(ft||18)*750e-9,nw=kg<=8?2:kg<=14?3:kg<=20?4:5;if(nw>n)n=nw}return n}
 function hinges(H,W,ft){H=Math.round(H);W=Math.round(+W||0);var n=hingeN(H,W,ft),a=[],i;for(i=0;i<n;i++)a.push(Math.round(HG.end+(H-2*HG.end)*i/(n-1)));return a}
-function hingeLeft(m,i,n){var fo=m.fx&&m.fx[i],hs=fo&&fo.hs;if(hs==='R')return false;if(hs==='L')return true;return n===1?(m.hs!=='R'):(i<n/2)}
+function hingeLeft(m,i,n){var fo=m.fx&&m.fx[i],hs=fo&&fo.hs;if(hs==='R')return false;if(hs==='L')return true;return n===1?(m.hs!=='R'):((i>=100&&i<200?i-100:i)<n/2)}
 function oaRad(m){var a=m?+m.oa:NaN;if(!m||m.oa===''||m.oa==null||!(a>=0))a=110;return Math.min(110,a)*Math.PI/180}
 function furn(){var F={};function add(k,q){if(q>0)F[k]=(F[k]||0)+q}
  S.mods.forEach(function(m){if(m.type==='custom'){furnCustom(m,add);return}var L=layout(m),cor=m.type==='burchak',dr=!cor&&m.drawers>0&&!(L.D),n=cor?(m.doors>0?m.doors+1:0):L.n,lift=!cor&&m.mech==='lift'&&!dr;
