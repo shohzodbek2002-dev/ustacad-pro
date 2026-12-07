@@ -2674,24 +2674,25 @@ function railY(m){var t=m.t||18,h=m.h,lo=t,hi=h-t,Z=window.zones(m),ys=[],i,c=[]
  return Math.max(best[0]+40,best[1]-50)}
 /* Yevropa yashirin petlyasi (35 mm kosali): kosa eshik orqasida, planka yon devor ichki yuzasida.
    Mahalliy koordinata (p): x — eshik chetidan ichkariga (s bilan), y — eshik markazidan, eshik orqa yuzasi z=+gap/2, korpus old yuzasi z=-gap/2, aylanish o‘qi z=0. */
-function hgMats(){if(!HG._m)HG._m={c:new THREE.MeshStandardMaterial({color:0xd2d6da,metalness:.75,roughness:.33,side:THREE.DoubleSide}),k:new THREE.MeshStandardMaterial({color:0x3d4247,metalness:.4,roughness:.6,side:THREE.DoubleSide}),v:new THREE.MeshStandardMaterial({color:0xaeb3b8,metalness:.85,roughness:.28})};return HG._m}
+function hgMats(){if(!HG._m)HG._m={c:new THREE.MeshStandardMaterial({color:0xc9cdd1,metalness:.7,roughness:.38,side:THREE.DoubleSide}),k:new THREE.MeshStandardMaterial({color:0x2b2f34,metalness:.3,roughness:.7,side:THREE.DoubleSide})};return HG._m}
 function dShift(p,n0,dz){var k;for(k=n0;k<p.children.length;k++)p.children[k].position.z+=dz/1000}
-function hingeSet(p,g,s,Hh,W,t,ft,atSide){var M=hgMats(),pos=hinges(Hh,W,ft),gp=HG.gap/2,fl=HG.fl,PL=HG.pl,cd=cupDepth(ft),ex=HG.edge,P0=p.position;
- function bx(par,w,h,d,x,y,z,mt,dim){var o=new THREE.Mesh(new THREE.BoxGeometry(w/1000,h/1000,d/1000),mt);o.position.set(x/1000,y/1000,z/1000);o.userData.part='Petlya';if(dim)o.userData.dim=dim;o.castShadow=true;par.add(o);return o}
- function cyl(par,r,h,ax,x,y,z,mt,dim){var geo=new THREE.CylinderGeometry(r/1000,r/1000,h/1000,20);if(ax==='z')geo.rotateX(Math.PI/2);else if(ax==='x')geo.rotateZ(Math.PI/2);var o=new THREE.Mesh(geo,mt);o.position.set(x/1000,y/1000,z/1000);o.userData.part='Petlya';if(dim)o.userData.dim=dim;o.castShadow=true;par.add(o);return o}
- function gx(par,geo,x,y,z,mt,dim){var o=new THREE.Mesh(geo,mt);o.position.set(x/1000,y/1000,z/1000);o.userData.part='Petlya';if(dim)o.userData.dim=dim;par.add(o);return o}
- pos.forEach(function(u){var y=-Hh/2+u,cx=s*ex,fx=s*(ex+fl.off);
-  /* eshikka biriktirilgan qism: eshik bilan buriladi */
-  gx(p,new THREE.RingGeometry(.0141,.0176,48),cx,y,gp-1.15,M.c,'Kosa Ø'+HG.cup+' × '+cd+' mm');
-  gx(p,new THREE.CircleGeometry(.0141,40),cx,y,gp-1.1,M.k);
-  bx(p,fl.w,fl.h,1,fx,y,gp-.5,M.c,'Kosa plankasi '+fl.h+'×'+fl.w+' mm');
-  bx(p,ex,18,.8,s*ex/2,y,gp-.5,M.c,'Petlya richagi');
-  cyl(p,.95,22,'y',0,y,0,M.v,'Petlya o‘qi');
-  /* korpusga biriktirilgan qism: qo‘zg‘almaydi */
-  if(atSide){var Bx=P0.x*1000,By=P0.y*1000+y,Bz=P0.z*1000,xi=s*(t-2),zf=-gp,z1=zf-PL.z1,z2=zf-PL.z2,xo=xi+s*PL.t;
-   bx(g,PL.t,PL.wd,PL.len,Bx+xi+s*PL.t/2,By,Bz+(z1+z2)/2,M.c,'Montaj plankasi, teshiklar '+(PL.z2-PL.z1)+' mm');
-   bx(g,.9,18,Math.abs(z1-zf),Bx+xo+s*.45,By,Bz+(z1+zf)/2,M.c,'Petlya richagi');
-   var xe=xo+s*.9;bx(g,Math.abs(xe),18,.9,Bx+xe/2,By,Bz-.45,M.c,'Petlya richagi')}})}
+/* Yevropa petlyasi (35 mm kosali, 118 mm): eshikda kosa + 64 mm li planka (45 mm oraliq teshik) + korpus; yon devorda 55x28 mm montaj plankasi (32 mm oraliq).
+   Local koordinata: x — eshik chetidan ichkariga (s bilan), y — eshik markazidan, eshik orqa yuzasi z=+gap/2, korpus old yuzasi z=-gap/2. */
+function hingeSet(p,g,s,Hh,W,t,ft,atSide){var MM=hgMats(),M=MM.c,K=MM.k,pos=hinges(Hh,W,ft),gp=HG.gap/2,fl=HG.fl,PL=HG.pl,ex=HG.edge,P0=p.position;
+ function bx(par,mt,w,h,d,x,y,z,dim){var o=new THREE.Mesh(new THREE.BoxGeometry(w/1000,h/1000,d/1000),mt);o.position.set(x/1000,y/1000,z/1000);o.userData.part='Petlya';if(dim)o.userData.dim=dim;o.castShadow=true;par.add(o);return o}
+ function disc(par,r,x,y,z,mt,dim){var o=new THREE.Mesh(new THREE.CircleGeometry(r/1000,36),mt);o.rotation.y=Math.PI;o.position.set(x/1000,y/1000,z/1000);o.userData.part='Petlya';if(dim)o.userData.dim=dim;par.add(o);return o}
+ pos.forEach(function(u){var y=-Hh/2+u,fx=s*(ex+fl.off),zf1=gp-.2-1.2,zH=zf1-4.5;
+  /* eshikka biriktirilgan qism */
+  disc(p,HG.cup/2,s*ex,y,gp-.15,K,'Kosa Ø'+HG.cup+' mm, chuqurlik '+HG.cd+' mm');
+  bx(p,M,fl.w,fl.h,1.2,fx,y,gp-.8,'Kosa plankasi '+fl.h+'×'+fl.w+' mm');
+  [-1,1].forEach(function(q){disc(p,2.4,fx,y+q*fl.sp/2,gp-1.45,K)});
+  bx(p,M,ex+8,30,9,s*(ex+8)/2-s*1.5,y,zH,'Petlya korpusi');
+  /* yon devorga biriktirilgan qism */
+  if(atSide){var Bx=P0.x*1000,By=P0.y*1000+y,Bz=P0.z*1000,xi=s*(t-2),zf=-gp,z1=zf-PL.z1,z2=zf-PL.z2,xo=xi+s*PL.t,zA=zH;
+   bx(g,M,PL.t,PL.wd,PL.len,Bx+xi+s*PL.t/2,By,Bz+(z1+z2)/2,'Montaj plankasi '+PL.len+'×'+PL.wd+' mm, teshik oraliq '+(PL.z2-PL.z1)+' mm');
+   [z1,z2].forEach(function(zz){disc(g,2,Bx+xo+s*.02,By,Bz+zz,K)});
+   bx(g,M,.9,14,Math.abs(z1-zA),Bx+xo+s*.45,By,Bz+(z1+zA)/2,'Petlya yelkasi');
+   var xe=xo+s*.9;bx(g,M,Math.abs(xe),14,.9,Bx+xe/2,By,Bz+zA,'Petlya yelkasi')}})}
 function buildMod(m){if(m.type==='free')return buildFree(m);if(m.type==='vanity')return buildVan(m);if(m.type==='oval')return buildOval(m);if(m.type==='burchak')return buildCorner(m);if(m.type==='custom')return buildCustom(m);
  var g=new THREE.Group();g.userData.id=m.id;g.position.set(m.x/1000,m.y/1000,(m.z||0)/1000);
  var t=m.t,w=m.w,h=m.h,d=m.d,B=matN(m.body),F=matN(m.front,.45),HD=mat(0xd8cfbf,.9),HM=mat(0x777b80,.3),ft=18,i;try{lgApply(g,m,B)}catch(e){window.__lg&&__lg(e)}
@@ -7112,12 +7113,6 @@ function details(m,M,cfg){
    var ds=false;c.traverse(function(o){if(o.userData&&o.userData.part==='Eshik')ds=true});if(ds&&m.mech!=='lift')pv.push(c)})}catch(e){window.__lg&&__lg(e)}
  if(cfg.hw&&M.det){
   var n=Math.max(1,Math.round(w/.45)),i;
-  if(!isOven&&!isGas){/* petlyalar: kosa eshik ORQASIGA biriktiriladi (eshik bilan birga buriladi), planka yon devor ichida */
-    var hH=Math.round(h*1000)-4,hn=hH<=900?2:hH<=1600?3:hH<=2000?4:5,tt=(m.t||18)/1000,di,pvt=pv.length||Math.max(1,m.doors||1),lf,sgn,hyy,pvo;
-    for(di=0;di<pvt;di++){lf=(pvt===1)||(di<pvt/2);sgn=lf?-1:1;pvo=pv[di]||null;
-     for(i=0;i<hn;i++){hyy=(100+(hH-200)*i/(hn-1))/1000;
-      bx(g,.003,.04,.036,sgn*(w/2-tt-.0015),hyy,d/2-.053,STEEL);
-      if(pvo){var c1=cy(pvo,.0175,.0016,-sgn*.0225,hyy-hH/2000,-.0098,CHR,'z'),c2=cy(pvo,.006,.004,-sgn*.0225,hyy-hH/2000,-.0115,STEEL,'z');c1.userData.r3h=1;c2.userData.r3h=1}}}}
   if(!wall&&m.h<=1000&&M.det>1&&(m.drawers||0)>0){/* tortma rels: FAQAT tortmali modullarda (yon devor ichida, yo‘naltirgich) */
    for(i=0;i<2;i++)bx(g,.008,.022,d*.8,(i?1:-1)*(w/2-.026),h*.55,-.02,STEEL)}
   /* dekorativ oltin planka olib tashlandi: eshikka biriktirilmagan edi, eshik ochilganda havoda qolib, tutqichni kesib o‘tardi */
