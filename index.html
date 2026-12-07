@@ -8373,4 +8373,17 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 })();
 </script>
 
+
+<style>#qk{position:absolute;left:50%;bottom:44px;transform:translateX(-50%);display:flex;gap:6px;z-index:6;max-width:calc(100% - 20px)}
+#qk button{padding:9px 12px;font-size:13px;font-weight:600;border-radius:12px;background:color-mix(in srgb,var(--pn) 90%,transparent);backdrop-filter:blur(8px);box-shadow:var(--sh);white-space:nowrap}
+body.cm #qk{display:none}</style>
+<script>/* UstaCAD: 3D oynasi ustidagi tezkor panel. Mavjud tugmalarni (tun/kun, sifat, 4K foto, video) bitta joyga chiqaradi. */
+(function(){try{
+ var vp=document.getElementById('vp');if(!vp||document.getElementById('qk'))return;
+ var bar=document.createElement('div');bar.id='qk';
+ function add(label,id,msg){var b=document.createElement('button');b.type='button';b.textContent=label;
+  b.onclick=function(){var t=document.getElementById(id);if(t)t.click();else{try{toast(msg||'Bu funksiya hali tayyor emas')}catch(e){}}};bar.appendChild(b)}
+ add('🌙 Tun/Kun','r3_dn');add('✨ Sifat','rq_q');add('📷 4K foto','x_rnd','Avval Panel → Eksport bo‘limini oching');add('🎥 Video','x_vid','Avval Panel → Eksport bo‘limini oching');
+ vp.appendChild(bar);
+}catch(e){window.__lg&&__lg(e)}})();</script>
 </body></html>
