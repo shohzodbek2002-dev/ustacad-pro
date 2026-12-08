@@ -7340,6 +7340,13 @@ function drsTick(now){if(window.__photoBusy){dLast=0;dAcc=0;dN=0;requestAnimatio
 requestAnimationFrame(drsTick);
 var UB=0,G=new T.Group();G.name='r3G';sc.add(G);var spotsG=new T.Group();sc.add(spotsG);
 var fpsLow=0,floorM=null,aoTex=null;
+/* RoomEnvironment yuklanmasa yoki PMREM ishlamasa: oddiy studiya aksini o'zimiz yasaymiz (metall materiallar qora bo'lmasin) */
+function ensureEnv(){if(sc.environment||R.env)return;
+ try{var cv=document.createElement('canvas');cv.width=256;cv.height=128;var x=cv.getContext('2d'),g=x.createLinearGradient(0,0,0,128);
+  g.addColorStop(0,'#ffffff');g.addColorStop(.45,'#d6d9de');g.addColorStop(.55,'#9a9da3');g.addColorStop(1,'#55524d');x.fillStyle=g;x.fillRect(0,0,256,128);
+  x.fillStyle='#ffffff';x.fillRect(20,18,60,26);x.fillRect(120,12,70,30);x.fillRect(205,20,40,24);
+  var tx=new T.CanvasTexture(cv);tx.mapping=T.EquirectangularReflectionMapping;tx.encoding=T.sRGBEncoding;
+  var pm=new T.PMREMGenerator(ren);var e=pm.fromEquirectangular(tx).texture;pm.dispose();tx.dispose();R.env=e;sc.environment=e}catch(e){window.__lg&&__lg(e)}}
 function mt(c,r,m){return new T.MeshStandardMaterial({color:c,roughness:r,metalness:m,envMapIntensity:C().envI})}
 function clear(g){while(g.children.length){var o=g.children.pop();o.traverse(function(x){if(x.geometry)x.geometry.dispose();if(x.material&&!x.userData.keep){if(x.material.userData&&x.material.userData.r3c&&x.material.map)x.material.map.dispose();x.material.dispose()}})}}
 function bx(g,w,h,d,x,y,z,M,sh){var o=new T.Mesh(new T.BoxGeometry(w,h,d),M);o.position.set(x,y,z);if(sh)o.castShadow=true;g.add(o);return o}
@@ -7397,7 +7404,9 @@ function apply(){
   ren.shadowMap.type=M.sh>1?T.PCFSoftShadowMap:T.PCFShadowMap;
   if(P0.sun){P0.sun.castShadow=M.sh>0;P0.sun.shadow.mapSize.set(M.sm||512,M.sm||512);if(P0.sun.shadow.map){P0.sun.shadow.map.dispose();P0.sun.shadow.map=null}
    P0.sun.shadow.radius=M.sh>1?3:1;P0.sun.shadow.bias=(M.sm||0)>=4096?-.0002:-.0006;P0.sun.shadow.normalBias=(M.sm||0)>=4096?.004:.016}
-  sc.environment=M.env?(R.env||sc.environment):null;R.root.traverse(function(o){if(o.isMesh&&o.material&&!Array.isArray(o.material)&&o.material.isMeshStandardMaterial){var mu=o.material.userData;if(mu.r3b===undefined)mu.r3b=o.material.envMapIntensity==null?1:o.material.envMapIntensity;
+  ensureEnv();sc.environment=M.env?(R.env||sc.environment):null;R.root.traverse(function(o){if(o.isMesh&&o.material&&!Array.isArray(o.material)&&o.material.isMeshStandardMaterial){var mu=o.material.userData;
+   /* atrof-muhit aksi yo'q bo'lsa metall (kulrang/xrom/oltin...) qora chiqadi: metallikni kamaytirib, rangi saqlanadi */
+   if(!sc.environment&&o.material.metalness>.3){if(mu.r3m===undefined)mu.r3m=o.material.metalness;o.material.metalness=.3}else if(sc.environment&&mu.r3m!==undefined){o.material.metalness=mu.r3m;delete mu.r3m}if(mu.r3b===undefined)mu.r3b=o.material.envMapIntensity==null?1:o.material.envMapIntensity;
    o.material.envMapIntensity=M.env?mu.r3b*cfg.envI*(cfg.night?.15:1)*((M.fx&&cfg.refl&&o.material.metalness>.5)?1.6:1):0}});
   ren.toneMappingExposure=.92+.08*cfg.envI;P0.size()}catch(e){window.__lg&&__lg(e)}
  try{var nt=cfg.night?1:0,hm=sc.children.filter(function(o){return o.isHemisphereLight})[0],dls=sc.children.filter(function(o){return o.isDirectionalLight&&o!==P0.sun}),de=document.documentElement,dk=de.getAttribute('data-theme')==='dark'||(!de.getAttribute('data-theme')&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
