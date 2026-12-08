@@ -2245,6 +2245,22 @@ function pbDef(n,hex,sp){MATS[n]=hex;PBR[n]=sp}
  pbDef('Metall nikel',0xb5b9bd,{r:.3,m:1,tx:'brushed',ts:300,bs:.1,env:1.2});
  pbDef('Metall oq mat',0xf2f1ee,{r:.5,m:.15,env:1});
  pbDef('Metall oltin',0xc8a24a,{r:.22,m:1,env:1.4});
+ pbDef('Mato bej',0xd8c7a8,{r:.95,m:0,tx:'grain',ts:90,bs:.55});
+ pbDef('Mato krem',0xeadfc9,{r:.95,m:0,tx:'grain',ts:90,bs:.55});
+ pbDef('Mato kulrang',0x8c8f93,{r:.95,m:0,tx:'grain',ts:90,bs:.55});
+ pbDef('Mato antratsit',0x3a3d42,{r:.95,m:0,tx:'grain',ts:90,bs:.55});
+ pbDef('Mato zaytun',0x6b7048,{r:.95,m:0,tx:'grain',ts:90,bs:.55});
+ pbDef('Mato ko‘k',0x3d5a80,{r:.95,m:0,tx:'grain',ts:90,bs:.55});
+ pbDef('Mato bordo',0x6e2a35,{r:.95,m:0,tx:'grain',ts:90,bs:.55});
+ pbDef('Mato terakota',0xb4623f,{r:.95,m:0,tx:'grain',ts:90,bs:.55});
+ pbDef('Mato pudra',0xd9b5ab,{r:.95,m:0,tx:'grain',ts:90,bs:.55});
+ pbDef('Velyur zumrad',0x1f5c4a,{r:.96,m:0,tx:'grain',ts:70,bs:.7});
+ pbDef('Velyur ko‘k',0x1d3557,{r:.96,m:0,tx:'grain',ts:70,bs:.7});
+ pbDef('Velyur xardal',0xc9962b,{r:.96,m:0,tx:'grain',ts:70,bs:.7});
+ pbDef('Bukle krem',0xefe6d6,{r:.98,m:0,tx:'grain',ts:45,bs:.9});
+ pbDef('Charm qora',0x1a1a1c,{r:.42,m:0,cc:.35,ccr:.25,tx:'grain',ts:160,bs:.5});
+ pbDef('Charm jigarrang',0x5a3a26,{r:.42,m:0,cc:.35,ccr:.25,tx:'grain',ts:160,bs:.5});
+ pbDef('Charm bej',0xc2a27c,{r:.42,m:0,cc:.35,ccr:.25,tx:'grain',ts:160,bs:.5});
 })();
 var PBH0=Object.assign({},MATS);
 function pbSpec(n){var b=PBR[n],o=pbS()[n];if(!b&&!o)return null;return Object.assign({},PB0,b||{},o||{})}
@@ -3796,7 +3812,7 @@ var CK={
   for(i=0;i<n;i++){y=2+i*(fh+2);r.push({n:'Tortma fasadi',w:W-4,h:fh,d:18,x:2,y:y,z:D,mt:'front'},{n:'Tortma yon devori',w:16,h:bh,d:bd,x:t+13,y:y+20,z:20,mt:'body'},{n:'Tortma yon devori',w:16,h:bh,d:bd,x:t+13+bw-16,y:y+20,z:20,mt:'body'},{n:'Tortma orqa devori',w:bw-32,h:bh,d:16,x:t+13+16,y:y+20,z:20+bd-16,mt:'body'},{n:'Tortma tubi',w:bw-32,h:4,d:bd-16,x:t+13+16,y:y+20,z:20,mt:'hdf'})}return r},
  'Javon':function(){var W=800,H=1800,D=300,t=18,r=[{n:'Yon devor',w:t,h:H,d:D,x:0,y:0,z:0,mt:'body'},{n:'Yon devor',w:t,h:H,d:D,x:W-t,y:0,z:0,mt:'body'},{n:'Tag',w:W-2*t,h:t,d:D,x:t,y:0,z:0,mt:'body'},{n:'Usti',w:W-2*t,h:t,d:D,x:t,y:H-t,z:0,mt:'body'},{n:'Orqa devor',w:W-2*t,h:H-2*t,d:4,x:t,y:t,z:0,mt:'hdf'}],i;for(i=1;i<=4;i++)r.push({n:'Tokcha',w:W-2*t,h:t,d:D-10,x:t,y:Math.round(H*i/5),z:10,mt:'body'});return r}
 };
-function addCustom(k){var m={id:S.next++,type:'custom',name:k==='Bo‘sh'?'Yangi mebel':k,rail:0,shoes:0,basket:0,t:18,body:'LDSP oq',front:'MDF krem',open:false,x:0,y:0,z:0,doors:0,drawers:0,shelves:0,cp:CK[k]()};cpFix(m);
+function addCustom(k){var m={id:S.next++,type:'custom',name:k==='Bo‘sh'?'Yangi mebel':k,rail:0,shoes:0,basket:0,t:18,body:'LDSP oq',front:(typeof CKF!=='undefined'&&CKF[k])||'MDF krem',open:false,x:0,y:(typeof CKY!=='undefined'&&CKY[k])||0,z:0,doors:0,drawers:0,shelves:0,cp:CK[k]()};cpFix(m);
  var r=-Infinity;S.mods.forEach(function(o){r=Math.max(r,o.x+o.w/2)});m.x=r===-Infinity?0:Math.round(r+m.w/2+50);S.sel=m.id;S.mods.push(m);commit();all();fit()}
 Object.keys(CK).forEach(function(k){var b=document.createElement('button');b.textContent=k==='Bo‘sh'?'✚ O‘zim yasayman (bo‘sh)':'＋ '+k;if(k==='Bo‘sh'){b.className='pr';b.style.gridColumn='1/-1'}b.onclick=function(){addCustom(k)};$('#tpl').appendChild(b)});
 function bedCP(M,L,o){o=o||{};var t=30,W=M+2*t,hb=o.hb||900,r=[],drw=(o.dL||0)+(o.dR||0)>0;
@@ -3996,7 +4012,26 @@ function ovenCP(){var W=600,H=2120,D=560,t=18,dh=450,yo=dh+t+600,r=[{n:'Yon devo
  for(i=1;i<=2;i++)r.push({n:'Tokcha',w:W-2*t,h:t,d:D-30,x:t,y:yo+Math.round((H-t-yo)*i/3),z:10,mt:'body'});
  r.push({n:'Eshik',w:W-4,h:H-yo-4,d:18,x:2,y:yo+2,z:D,mt:'front'});return r}
 CK['Tualet stoli (ko‘zguli)']=tualetCP;CK['Penal: duxovka']=ovenCP;
-(function(){
+/* Bo‘y ko‘zgusi (odam o‘zini to‘liq ko‘radigan) va yumshoq buyumlar (prixojaya uchun) */
+var CKF={'Yumshoq o‘rindiq (poyabzal tumbasi ustiga)':'Mato kulrang','Yumshoq devor paneli (prixojaya)':'Mato kulrang'};
+var CKY={'Bo‘y ko‘zgusi (devorga osiladigan)':250,'Yumshoq o‘rindiq (poyabzal tumbasi ustiga)':950,'Yumshoq devor paneli (prixojaya)':450};
+function mirrCP(W,H,z0,y0){var f=40,r=[{n:'Ko‘zgu ramkasi (chap)',w:f,h:H,d:25,x:0,y:y0,z:z0,mt:'body'},{n:'Ko‘zgu ramkasi (o‘ng)',w:f,h:H,d:25,x:W-f,y:y0,z:z0,mt:'body'},{n:'Ko‘zgu ramkasi (yuqori)',w:W-2*f,h:f,d:25,x:f,y:y0+H-f,z:z0,mt:'body'},{n:'Ko‘zgu ramkasi (past)',w:W-2*f,h:f,d:25,x:f,y:y0,z:z0,mt:'body'},{n:'Bo‘y ko‘zgusi',w:W-2*f,h:H-2*f,d:6,x:f,y:y0+f,z:z0+9,mt:'glass'}];return r}
+CK['Bo‘y ko‘zgusi (devorga osiladigan)']=function(){return mirrCP(600,1700,0,0)};
+CK['Bo‘y ko‘zgusi (polda turadigan)']=function(){var r=mirrCP(600,1650,140,60);[60,500].forEach(function(x){r.push({n:'Tayanch oyoq',w:40,h:60,d:320,x:x,y:0,z:0,mt:'body'})});return r};
+CK['Yumshoq o‘rindiq (poyabzal tumbasi ustiga)']=function(){return[{n:'Taglik taxta',w:800,h:18,d:330,x:0,y:0,z:0,mt:'body'},{n:'Yumshoq o‘rindiq',w:800,h:60,d:330,x:0,y:18,z:0,mt:'front',hw:0}]};
+CK['Yumshoq devor paneli (prixojaya)']=function(){return[{n:'Panel asosi (DSP)',w:800,h:1200,d:18,x:0,y:0,z:0,mt:'body'},{n:'Yumshoq panel',w:800,h:1200,d:40,x:0,y:0,z:18,mt:'front',hw:0}]};
+
+function swCP(kind){var W=800,H=1200,r=[{n:'Panel asosi (DSP)',w:W,h:H,d:18,x:0,y:0,z:0,mt:'body'}],i,j,
+ S_=function(n,w,h,x,y,ex){var p={n:n,w:w,h:h,d:40,x:x,y:y,z:18,mt:'front',hw:0};if(ex)for(var k in ex)p[k]=ex[k];r.push(p)};
+ if(kind==='tile'||kind==='chess'){for(i=0;i<4;i++)for(j=0;j<6;j++)S_('Yumshoq plitka',192,192,4+i*200,4+j*200,kind==='chess'&&(i+j)%2?{mat:'Mato antratsit'}:null)}
+ else if(kind==='vert'){for(i=0;i<10;i++)S_('Yumshoq vertikal chiziq',70,H-20,5+i*80,10)}
+ else if(kind==='hor'){for(j=0;j<10;j++)S_('Yumshoq gorizontal chiziq',W-20,108,10,6+j*120)}
+ else if(kind==='brick'){for(j=0;j<8;j++){var y=3+j*150;if(j%2===0){for(i=0;i<4;i++)S_('Yumshoq g‘isht',192,144,4+i*200,y)}else{S_('Yumshoq g‘isht (yarim)',92,144,4,y);for(i=0;i<3;i++)S_('Yumshoq g‘isht',192,144,104+i*200,y);S_('Yumshoq g‘isht (yarim)',92,144,704,y)}}}
+ else if(kind==='tuft'){S_('Yumshoq qatlam',W,H,0,0);for(i=0;i<4;i++)for(j=0;j<6;j++)r.push({n:'Kapitone tugma',w:24,h:24,d:6,x:88+i*200,y:88+j*200,z:58,mt:'body',mat:'Metall oltin',hw:0})}
+ else if(kind==='pillow'){for(i=0;i<3;i++)S_('Yumshoq yostiq',250,1100,15+i*262,50)}
+ return r}
+var SWD=[['tile','Kvadrat plitkali','4×6 ta kvadrat yumshoq plitka'],['chess','Shaxmat (ikki rangli)','Bej va antratsit kvadratlar navbati bilan'],['vert','Vertikal chiziqli','10 ta tik yumshoq reyka'],['hor','Gorizontal chiziqli','10 ta yotiq yumshoq chiziq'],['brick','G‘isht tartibida','Siljigan yumshoq g‘ishtchalar'],['tuft','Kapitone (tugmali)','Yaxlit yumshoq qatlam, oltin tugmalar'],['pillow','Uch yostiqli','3 ta tik yumshoq yostiq']];
+SWD.forEach(function(d){var k='Devor paneli: '+d[1];CK[k]=function(){return swCP(d[0])};CKY[k]=450;CKF[k]=d[0]==='chess'?'Mato bej':'Mato kulrang'});(function(){
 var CT=[],E=function(c,n,d,x){x.c=c;x.n=n;x.d=d;CT.push(x);return x},
  P=function(c,n,d,k,o){o=o||{};o.name=n;return E(c,n,d,{k:k,o:o})},
  C=function(c,n,d,key){return E(c,n,d,{cu:key})};
@@ -4058,7 +4093,9 @@ var tv=C('TV zona','TV tumba','Past, 3 seksiya','TV tumba'),tvb=C('TV zona','TV 
 E('TV zona','TV zona to‘plami','2 oynali penal + o‘rta blok',{set:[pen,tvb,pen]});
 P('Prixojaya','Prixojaya shkaf','Shtanga, tokchalar, eshikli','garderob',{w:900,h:2200,d:400,doors:2,shelves:2,rail:1});
 C('Prixojaya','Ochiq ilgich (veshalka)','Ilmoqlar, pastda o‘tirgich va tokcha','Ochiq ilgich');
+C('Prixojaya','Bo‘y ko‘zgusi (devorga osiladigan)','Odam o‘zini to‘liq ko‘radigan ramkali oyna 600×1700','Bo‘y ko‘zgusi (devorga osiladigan)');C('Prixojaya','Bo‘y ko‘zgusi (polda turadigan)','Tayanchli, polga qo‘yiladigan ramkali oyna','Bo‘y ko‘zgusi (polda turadigan)');C('Prixojaya','Yumshoq o‘rindiq (poyabzal tumbasi ustiga)','800×330 yumshoq o‘rindiq, tumba ustiga (Y=950)','Yumshoq o‘rindiq (poyabzal tumbasi ustiga)');C('Prixojaya','Yumshoq devor paneli (prixojaya)','800×1200 yumshoq devor paneli, devorga osiladi','Yumshoq devor paneli (prixojaya)');
 P('Prixojaya','Oyoq kiyim tumbasi','2 eshik, ichida tokchalar','tumba',{w:800,h:950,d:330,doors:2,shelves:2});
+['tile','chess','vert','hor','brick','tuft','pillow'].forEach(function(t){var d=SWD.filter(function(x){return x[0]===t})[0];C('Yumshoq devor panellari',d[1],d[2]+' · 800×1200 mm, devorga osiladi','Devor paneli: '+d[1])});
 P('Boshqa','Kitob javoni','Ochiq polkalar','javon',{w:800,h:1800,d:300,shelves:4});
 P('Boshqa','Bo‘sh korpus','O‘zingiz sozlang','oz',{w:800,h:1200,d:500,doors:0,shelves:1});
 function gm(e){var R=[],L=[],W=0,H=0,D=0,m,i,n,x=0;
