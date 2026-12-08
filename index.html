@@ -1944,7 +1944,12 @@ function asStart(all){if(ASP)asStop();cancelAnimationFrame(clAnim);if(!S.mods.le
  E('as_v').onchange=function(){ASP.sp=parseFloat(E('as_v').value)||1};
  E('as_a').onchange=function(){asStart(E('as_a').checked)};E('as_x').onclick=asStop;
  ASP.raf=requestAnimationFrame(asFrame)}
-try{var asv=document.createElement('button');asv.textContent='🔧 Yig‘ish';asv.onclick=function(){ASP?asStop():asStart()};document.getElementById('views').appendChild(asv);var asc=document.getElementById('cl_an');if(asc)asc.onclick=function(){asStart()}}catch(e){console.error('as',e)}
+try{var asv=document.createElement('button');asv.textContent='🔧 Yig‘ish';asv.onclick=function(){ASP?asStop():asStart()};document.getElementById('views').appendChild(asv);
+ var HD=false;window.applyHD=function(){root.children.forEach(function(g){g.children.forEach(function(o){if(!(o.isMesh||(o.isGroup&&o.children.length)))return;if(asRk(o)!==7)return;if(HD){if(o.userData.dhv===undefined)o.userData.dhv=o.visible;o.visible=false}else if(o.userData.dhv!==undefined){o.visible=o.userData.dhv;delete o.userData.dhv}})})};
+ var dhb=document.createElement('button');dhb.id='dh_btn';dhb.title='Hamma eshiklarni o‘chirish / yoqish';var dhp=function(){dhb.textContent=HD?'🚪 Eshik: o‘chiq':'🚪 Eshik: yoniq';dhb.style.outline=HD?'2px solid var(--ac,#d98a4a)':''};dhp();
+ dhb.onclick=function(){if(ASP)asStop();HD=!HD;applyHD();dhp();try{window.__wake&&__wake(600)}catch(e){}};
+ asv.parentNode.insertBefore(dhb,asv.nextSibling);
+ var asc=document.getElementById('cl_an');if(asc)asc.onclick=function(){asStart()}}catch(e){console.error('as',e)}
 /* ---- FREEFORM AUTO NESTING (haqiqiy shakl bo‘yicha) ---- */
 function nsRot(P,deg){var a=deg*Math.PI/180,c=Math.cos(a),s=Math.sin(a),R=P.map(function(q){return[q[0]*c-q[1]*s,q[0]*s+q[1]*c]}),x=1e9,y=1e9;R.forEach(function(q){x=Math.min(x,q[0]);y=Math.min(y,q[1])});return R.map(function(q){return[q[0]-x,q[1]-y]})}
 function nsIn(P,x,y){var c=false,i,j=P.length-1;for(i=0;i<P.length;i++){if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;j=i}return c}
@@ -2817,7 +2822,7 @@ function rebuild(){
  root.children.forEach(function(g){if(g.userData.id===S.sel){helper=new THREE.BoxHelper(g,0xff7a00);scene.add(helper);dimG=addDims(g,get(S.sel))}});
  var b=new THREE.Box3().setFromObject(root),s=new THREE.Vector3();
  if(S.mods.length){b.getSize(s);$("#info").textContent="Umumiy: "+Math.round(s.x*1000)+" × "+Math.round(s.y*1000)+" × "+Math.round(s.z*1000)+" mm (E×B×Ch)"}else $("#info").textContent="Loyiha bo‘sh — modul qo‘shing";
- applyExplode();applyXray();roomUp(b);ctUp();apUp();try{ptUp()}catch(e){window.__lg&&__lg(e)}try{dvCk()}catch(e){window.__lg&&__lg(e)}try{ledPost()}catch(e){window.__lg&&__lg(e)}try{if($('#ld_d').open)ledUI()}catch(e){window.__lg&&__lg(e)}try{if(window.__r3&&__r3.post)__r3.post()}catch(e){window.__lg&&__lg(e)}
+ applyExplode();applyXray();try{applyHD()}catch(e){}roomUp(b);ctUp();apUp();try{ptUp()}catch(e){window.__lg&&__lg(e)}try{dvCk()}catch(e){window.__lg&&__lg(e)}try{ledPost()}catch(e){window.__lg&&__lg(e)}try{if($('#ld_d').open)ledUI()}catch(e){window.__lg&&__lg(e)}try{if(window.__r3&&__r3.post)__r3.post()}catch(e){window.__lg&&__lg(e)}
 try{if(typeof bzUI==='function'&&document.querySelector('#bz_sec')&&document.querySelector('#bz_sec').open){bzCalc();bzDraw()}}catch(e){window.__lg&&__lg(e)}
 }
 function applyXray(){if(!XR)return;root.traverse(function(o){if(o.isMesh&&o.material&&!Array.isArray(o.material)){o.material.transparent=true;o.material.opacity=Math.min(o.material.opacity,.3);o.material.depthWrite=false}})}
