@@ -3,9 +3,12 @@
 <link rel="preconnect" href="https://ustacad-api.onrender.com" crossorigin><link rel="preconnect" href="https://ustacad-server.onrender.com" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>UstaCAD 5.8 PRO — Mebel konstruktori</title>
+<title>UstaCAD 9.5 PRO — Mebel konstruktori</title>
 <meta name="theme-color" content="#b4682a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UstaCAD"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="Mebel modullarini 3D loyihalash, hisob-kitob, raskroy va eksport">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23b4682a%27/%3E%3Ctext x=%2750%27 y=%2772%27 font-size=%2765%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27800%27%3EU%3C/text%3E%3C/svg%3E">
+<script>/* UstaCAD 9.5: 3D tutqichlar uchun erta ulangan hodisa ushlagichi (boshqa ushlagichlardan oldin ishlashi shart) */
+window.__h95=null;['pointerdown','pointermove','pointerup','pointercancel'].forEach(function(n){window.addEventListener(n,function(e){var h=window.__h95;try{if(h&&h[n]&&h[n](e)){e.stopImmediatePropagation();if(e.cancelable)e.preventDefault()}}catch(x){window.__lg&&__lg(x)}},true)});
+</script>
 <script>
 /* UstaCAD tuzatishlar: xato jurnali, yashirin tabda taymerlarni to'xtatish, yagona esc/sanitayzer */
 (function(){var L=window.__errlog=[];window.__lg=function(e){try{L.push({t:Date.now(),m:String(e&&e.message||e)});if(L.length>100)L.shift();console.debug('[UstaCAD]',e)}catch(x){window.__lg&&__lg(x)}};
@@ -151,7 +154,7 @@ window.addEventListener('load',function(){
 });
 </script>
 <header>
-<h1><span class="logo">U</span><span>Usta<b>CAD</b> <small style="font-weight:600;color:var(--mt);letter-spacing:.4px">5.8 PRO</small></span></h1><span class="sp"></span>
+<h1><span class="logo">U</span><span>Usta<b>CAD</b> <small style="font-weight:600;color:var(--mt);letter-spacing:.4px">9.5 PRO</small></span></h1><span class="sp"></span>
 <button id="undo" title="Bekor qilish (Ctrl+Z)" aria-label="Orqaga">↶ Orqaga</button><button id="redo" title="Qaytarish (Ctrl+Y)" aria-label="Oldinga">↷ Oldinga</button>
 <button id="cmode" class="pr">Mijoz rejimi</button><button id="new">Yangi loyiha</button><button id="theme">◐ Rejim</button><button id="hlp" title="Tezkor tugmalar (?)" aria-label="Yordam">?</button>
 </header>
@@ -1373,7 +1376,7 @@ function gcodeCheck(text,o){
 
 G.UXPRO={esc:esc,validateProject:validateProject,gcodeCheck:gcodeCheck,
  SHEETS:[['2800×2070 (LDSP)',2800,2070],['2750×1830 (LDSP)',2750,1830],['2440×1220 (MDF/HDF)',2440,1220],['2500×1250 (HDF)',2500,1250],['3050×1220 (MDF)',3050,1220],['3050×1830 (MDF)',3050,1830]],
- VERSION:'5.8 PRO'};
+ VERSION:'9.5 PRO'};
 })(typeof window!=='undefined'?window:globalThis);
 
 </script>
@@ -2991,7 +2994,7 @@ window.addEventListener('pointermove',function(e){
  if(!DR.go){if(Math.hypot(e.clientX-DR.cx,e.clientY-DR.cy)<(DR.armed?2:(DR.tch?7:3)))return;DR.go=true;
   ndc(e);if(ray.ray.intersectPlane(pl,pt)){DR.sx=pt.x*1000;DR.sy=pt.y*1000;DR.sz=pt.z*1000}return}
  ndc(e);if(Math.abs(ray.ray.direction.dot(pl.normal))<.08)return;if(!ray.ray.intersectPlane(pl,pt))return;
- var st=S.set.snap===false?1:10;/* magnit o‘chiq bo‘lsa — aniq 1 mm */
+ var st=S.set.snap===false?1:(S.set.gs||10);/* magnit o‘chiq bo‘lsa — aniq 1 mm */
  var nx=Math.max(-20000,Math.min(20000,Math.round((DR.ox+pt.x*1000-DR.sx)/st)*st)),ny=Math.max(0,Math.min(5000,Math.round((DR.oy+pt.y*1000-DR.sy)/st)*st));
  var nz=DR.xz?Math.max(-10000,Math.min(10000,Math.round((DR.oz+pt.z*1000-DR.sz)/st)*st)):(DR.m.z||0);if(DR.xz)ny=DR.oy;
  if(S.set.snap!==false&&!DR.xz){
@@ -3426,7 +3429,7 @@ function treeMenu(id,bt){var o=$("#cm");if(o)o.remove();var m=get(id),d=document
  document.body.appendChild(d);setTimeout(function(){document.addEventListener("click",function f(){var x=$("#cm");if(x)x.remove();document.removeEventListener("click",f)})},0)}
 var TOPEN={};
 function colls(){var R={},B=S.mods.filter(function(m){return !m.hid}).map(function(m){var q=foot(m),z=m.z||0;return{id:m.id,x0:m.x+q.x0,x1:m.x+q.x1,z0:z+q.z0,z1:z+q.z1,y0:m.y||0,y1:(m.y||0)+m.h}});
- for(var i=0;i<B.length;i++)for(var j=i+1;j<B.length;j++){var a=B[i],b=B[j];if(Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>1&&Math.min(a.z1,b.z1)-Math.max(a.z0,b.z0)>1&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>1){R[a.id]=1;R[b.id]=1}}
+ B.sort(function(p,q){return p.x0-q.x0});for(var i=0;i<B.length;i++)for(var j=i+1;j<B.length;j++){var a=B[i],b=B[j];if(b.x0>=a.x1-1)break;if(Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>1&&Math.min(a.z1,b.z1)-Math.max(a.z0,b.z0)>1&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>1){R[a.id]=1;R[b.id]=1}}
  var zm=Infinity;B.forEach(function(a){zm=Math.min(zm,a.z0)});
  (S.set.open||[]).forEach(function(o){B.forEach(function(a){if(a.z0-zm<100&&Math.min(a.x1,o.x+o.w/2)-Math.max(a.x0,o.x-o.w/2)>1&&Math.min(a.y1,o.y+o.h)-Math.max(a.y0,o.y)>1&&!R[a.id])R[a.id]=2})});return R}
 function tree(){var CL=colls(),nc=Object.keys(CL).length;ctSum();labSum();
@@ -8737,6 +8740,117 @@ body[data-t="3d"] #fsb{display:block;position:absolute;right:10px;top:10px;z-ind
  /* Sifat tugmasi yozuvi joriy rejimni ko'rsatsin */
  var q=document.getElementById('rq_q'),qb=[].slice.call(d.querySelectorAll('.dg button')).filter(function(b){return /Sifat/.test(b.textContent)})[0];
  if(q&&qb){var lab=qb.lastChild;function pq(){lab.textContent=(q.textContent||'Sifat').replace(/^Sifat:\s*/,'Sifat: ')}pq();qb.addEventListener('click',function(){setTimeout(pq,120)})}
+}catch(e){window.__lg&&__lg(e)}})();
+</script>
+
+<script>
+/* ===== UstaCAD 9.5 PRO — qo'shimcha qatlam: jonli to'qnashuv ko'rsatkichi, snap qadami, Ctrl+Shift+Z ===== */
+(function(){try{
+ var P=null,box=null,bc=null,bg=null,sig='',cnt=0,ids=[],ci=0,STEPS=[1,5,10,50];
+ function say(m){try{P.toast(m)}catch(e){window.__lg&&__lg(e)}}
+ function step(){var g=P&&P.S.set&&P.S.set.gs;return STEPS.indexOf(g)<0?10:g}
+ function paint(){if(!bc)return;bc.textContent=cnt?('⚠ '+cnt):'✓ 0';bc.style.color=cnt?'#d33':'';
+  bc.title=cnt?'Kesishayotgan modullar: '+cnt+' (bosing — keyingisini tanlash)':'To‘qnashuv yo‘q';
+  bg.textContent='▦ '+(P.S.set.snap===false?1:step())+' mm'}
+ function scan(){try{var m=P.S.mods,s=m.length+'|';for(var i=0;i<m.length;i++){var q=m[i];s+=q.id+','+q.x+','+q.y+','+(q.z||0)+','+q.w+','+q.h+','+q.d+','+(q.rot||0)+','+(q.hid?1:0)+';'}
+  s+=P.S.set.snap+'|'+P.S.set.gs;if(s===sig)return;sig=s;var R=P.colls();ids=Object.keys(R).filter(function(k){return R[k]===1}).map(Number);cnt=ids.length;if(ci>=cnt)ci=0;paint()}catch(e){window.__lg&&__lg(e)}}
+ function build(){var vp=document.getElementById('vp');if(!vp||box)return;
+  box=document.createElement('div');box.style.cssText='position:absolute;right:10px;top:10px;display:flex;gap:4px;z-index:4';
+  function mk(){var b=document.createElement('button');b.type='button';b.style.cssText='padding:5px 10px;font-size:12px;min-height:32px;background:color-mix(in srgb,var(--pn) 88%,transparent);backdrop-filter:blur(8px);box-shadow:var(--sh)';box.appendChild(b);return b}
+  bc=mk();bg=mk();
+  bc.onclick=function(){if(!cnt){say('Modullar kesishmayapti');return}var id=ids[ci%cnt];ci++;P.S.sel=id;try{P.all()}catch(e){window.__lg&&__lg(e)}say('Kesishayotgan modul tanlandi ('+ci+'/'+cnt+')')};
+  bg.onclick=function(){var s=P.S.set;if(s.snap===false){s.snap=true;s.gs=STEPS[0]}else{var i=STEPS.indexOf(step());s.gs=STEPS[(i+1)%STEPS.length]}try{P.save()}catch(e){window.__lg&&__lg(e)}sig='';scan();say('Surish qadami: '+step()+' mm')};
+  vp.appendChild(box);scan()}
+ /* Ctrl+Shift+Z = qaytarish (asl kodda faqat Ctrl+Y bor) */
+ window.addEventListener('keydown',function(e){var t=e.target&&e.target.tagName;if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA')return;
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&(e.key==='z'||e.key==='Z')){e.preventDefault();var r=document.getElementById('redo');if(r&&!r.disabled)r.click()}});
+ var n=0,iv=setInterval(function(){P=window.__pro;if(P&&document.getElementById('vp')){clearInterval(iv);build();setInterval(scan,400)}else if(++n>80)clearInterval(iv)},250);
+}catch(e){window.__lg&&__lg(e)}})();
+</script>
+
+<script>
+/* ===== UstaCAD 9.5 PRO — 2-qism: telefon kamerasi, ⤢ moslash tugmasi, dock "Hajm" sahifasi (eni/bo'yi/chuqurligi) ===== */
+(function(){try{
+ var LIMW=[200,3000],LIMH=[100,2800],LIMD=[100,900],STEPS=[1,5,10,50];
+ function P(){return window.__pro}function R(){return window.__r3}
+ function say(m){try{P().toast(m)}catch(e){window.__lg&&__lg(e)}}
+ function step(){var g=P()&&P().S.set.gs;return STEPS.indexOf(g)<0?10:g}
+ function sel(){var p=P();if(!p)return null;var a=p.S.mods;for(var i=0;i<a.length;i++)if(a[i].id===p.S.sel)return a[i];return null}
+ /* 1) Kamera: telefon uchun yumshoqroq aylantirish/zoom, ekran bo'yicha siljitish, iOS sahifa-zoomini o'chirish */
+ var tn=0,tv=setInterval(function(){var r=R();if(r&&r.ctl&&r.cam){clearInterval(tv);try{var c=r.ctl,tc='ontouchstart' in window;
+  c.screenSpacePanning=true;c.rotateSpeed=tc?.7:1;c.zoomSpeed=tc?1.2:1;c.panSpeed=tc?.9:1;c.minDistance=.3;c.maxDistance=40;
+  var cv=document.querySelector('#vp canvas');if(cv)['gesturestart','gesturechange'].forEach(function(n){cv.addEventListener(n,function(e){e.preventDefault()},{passive:false})})}catch(e){window.__lg&&__lg(e)}}else if(++tn>80)clearInterval(tv)},250);
+ /* 2) ⤢ Moslash tugmasi (kompyuter va telefonda) */
+ var fn=0,fv=setInterval(function(){var vp=document.getElementById('vp');if(vp&&R()&&vp.lastElementChild&&vp.lastElementChild.tagName==='DIV'&&vp.querySelector('[title^="To‘qnashuv"],[title^="Kesishayotgan"]')){clearInterval(fv);
+  var box=vp.querySelector('[title^="To‘qnashuv"],[title^="Kesishayotgan"]').parentNode,b=document.createElement('button');b.type='button';b.textContent='⤢';b.title='Hammasini ko‘rsatish';
+  b.style.cssText='padding:5px 10px;font-size:12px;min-height:32px;background:color-mix(in srgb,var(--pn) 88%,transparent);backdrop-filter:blur(8px);box-shadow:var(--sh)';
+  b.onclick=function(){try{R().fit()}catch(e){window.__lg&&__lg(e)}};box.appendChild(b)}else if(++fn>80)clearInterval(fv)},250);
+ /* 3) Dock: Hajm sahifasi */
+ var d=document.getElementById('dock'),hr=d&&d.querySelector('.hr'),xb=hr&&hr.querySelector('.xb');if(!d||!hr||!xb||d.querySelector('.dg4'))return;
+ var st=document.createElement('style');st.textContent='@media(max-width:800px){#dock .dg4{display:none;grid-template-columns:repeat(4,1fr);gap:6px}#dock.sz .dg4{display:grid}#dock.sz .dg,#dock.sz .dg2,#dock.sz .dg3{display:none}#dock.sz.min .dg4{display:none}}';document.head.appendChild(st);
+ var g4=document.createElement('div');g4.className='dg4';d.appendChild(g4);
+ function mkb(ic,lb,fn){var b=document.createElement('button');b.type='button';b.innerHTML='<b>'+ic+'</b><i style="font-style:normal">'+lb+'</i>';b.onclick=fn;g4.appendChild(b);return b}
+ function size(k,dir,L,nm){var m=sel();if(!m){say('Avval modulni tanlang');return}if(m.lock){say('Modul qulflangan 🔒');return}
+  if(['free','custom'].indexOf(m.type)>=0){say('Bu turdagi modul o‘lchamini asosiy panelda o‘zgartiring');return}
+  var v=Math.max(L[0],Math.min(L[1],Math.round((m[k]||0)+dir*step())));if(v===m[k]){say(nm+' chegarasi: '+v+' mm');return}
+  m[k]=v;try{P().commit();P().all()}catch(e){window.__lg&&__lg(e)}say(nm+': '+v+' mm')}
+ mkb('↔','Eni −',function(){size('w',-1,LIMW,'Eni')});mkb('↔','Eni +',function(){size('w',1,LIMW,'Eni')});
+ mkb('↕','Bo‘yi −',function(){size('h',-1,LIMH,'Bo‘yi')});mkb('↕','Bo‘yi +',function(){size('h',1,LIMH,'Bo‘yi')});
+ mkb('⤢','Chuq. −',function(){size('d',-1,LIMD,'Chuqurlik')});mkb('⤢','Chuq. +',function(){size('d',1,LIMD,'Chuqurlik')});
+ var sb=mkb('📏','Qadam: '+step()+' mm',function(){var s=P().S.set,i=STEPS.indexOf(step());s.gs=STEPS[(i+1)%STEPS.length];sb.lastChild.textContent='Qadam: '+s.gs+' mm';try{P().save()}catch(e){window.__lg&&__lg(e)}});
+ mkb('↩','Orqaga',function(){d.classList.remove('sz');zb.textContent='⤢ Hajm'});
+ var zb=document.createElement('button');zb.type='button';zb.className='xb';zb.textContent='⤢ Hajm';hr.appendChild(zb);
+ zb.onclick=function(){var on=d.classList.toggle('sz');if(on){d.classList.remove('rm','mv');xb.textContent='🏠 Xona';[].forEach.call(hr.querySelectorAll('.xb'),function(q){if(q!==zb&&/Siljitish|Asboblar/.test(q.textContent)&&q!==xb)q.textContent='✥ Siljitish'});sb.lastChild.textContent='Qadam: '+step()+' mm'}zb.textContent=on?'🔧 Asboblar':'⤢ Hajm';setTimeout(function(){window.dispatchEvent(new Event('resize'))},60)};
+ [].forEach.call(hr.querySelectorAll('.xb'),function(b){if(b!==zb)b.addEventListener('click',function(){d.classList.remove('sz');zb.textContent='⤢ Hajm'})});
+}catch(e){window.__lg&&__lg(e)}})();
+</script>
+
+<script>
+/* ===== UstaCAD 9.5 PRO — 3-qism: 3D da o'lchamni tutqich bilan o'zgartirish (+X eni, +Y bo'yi, +Z chuqurligi) ===== */
+(function(){try{
+ var LIM={w:[200,3000],h:[100,2800],d:[100,900]},STEPS=[1,5,10,50];
+ var P=null,R=null,cv=null,grp=null,hs=[],ghost=null,pill=null,drag=null,lastSig='',ray=null,v2=null;
+ function step(){var g=P.S.set.gs;return STEPS.indexOf(g)<0?10:g}
+ function selm(){var a=P.S.mods;for(var i=0;i<a.length;i++)if(a[i].id===P.S.sel)return a[i];return null}
+ function okm(m){return m&&!m.lock&&!m.hid&&!(m.rot%360)&&['free','custom','burchak','oval'].indexOf(m.type)<0&&typeof m.w==='number'}
+ function mkH(ax){var mat=new THREE.MeshBasicMaterial({color:0xe08a43,depthTest:false,transparent:true,opacity:.95});
+  var m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),mat);m.renderOrder=999;m.userData.ax=ax;m.visible=false;grp.add(m);return m}
+ function init(){grp=new THREE.Group();grp.name='ustacad95_handles';R.scene.add(grp);hs=[mkH('w'),mkH('h'),mkH('d')];
+  var eg=new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1));ghost=new THREE.LineSegments(eg,new THREE.LineBasicMaterial({color:0xe08a43,depthTest:false}));ghost.renderOrder=998;ghost.visible=false;grp.add(ghost);
+  pill=document.createElement('div');pill.style.cssText='position:absolute;left:50%;top:48px;transform:translateX(-50%);padding:4px 12px;border-radius:999px;background:var(--ac);color:#fff;font-size:13px;font-weight:600;z-index:6;display:none;pointer-events:none';document.getElementById('vp').appendChild(pill);
+  AX={w:new THREE.Vector3(1,0,0),h:new THREE.Vector3(0,1,0),d:new THREE.Vector3(0,0,1)};ray=new THREE.Raycaster();v2=new THREE.Vector2();setInterval(upd,100)}
+ function pos(m,ax){var q=P.foot(m),z=m.z||0,y=m.y||0;
+  if(ax==='w')return new THREE.Vector3((m.x+q.x1)/1000,(y+m.h/2)/1000,(z+(q.z0+q.z1)/2)/1000);
+  if(ax==='h')return new THREE.Vector3((m.x+(q.x0+q.x1)/2)/1000,(y+m.h)/1000,(z+(q.z0+q.z1)/2)/1000);
+  return new THREE.Vector3((m.x+(q.x0+q.x1)/2)/1000,(y+m.h/2)/1000,(z+q.z1)/1000)}
+ var AX=null;
+ function upd(){try{if(drag)return;var m=selm(),on=okm(m)&&!document.body.classList.contains('cl');
+  hs.forEach(function(h){h.visible=false});if(!on)return;var cam=R.cam,tc='ontouchstart' in window;
+  hs.forEach(function(h){h.position.copy(pos(m,h.userData.ax));var dist=cam.position.distanceTo(h.position);h.scale.setScalar(Math.max(.012,dist*(tc?.032:.02)));h.visible=true})}catch(e){window.__lg&&__lg(e)}}
+ function setRay(e){var r=cv.getBoundingClientRect();v2.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(v2,R.cam)}
+ function tAlong(o,a){/* nur va o'q chizig'i orasidagi eng yaqin nuqta parametri */
+  var D=ray.ray.direction,O=ray.ray.origin,w0=o.clone().sub(O),b=a.dot(D),d=a.dot(w0),e2=D.dot(w0),den=1-b*b;if(Math.abs(den)<1e-4)return null;return (b*e2-d)/den}
+ function val(e){setRay(e);var t=tAlong(drag.o,AX[drag.ax]);if(t==null)return null;var s=step(),mm=drag.v0+Math.round((t-drag.t0)*1000/s)*s;return Math.max(LIM[drag.ax][0],Math.min(LIM[drag.ax][1],mm))}
+ function showGhost(m,ax,v){var q=P.foot(m),w=q.x1-q.x0,d=q.z1-q.z0,h=m.h;if(ax==='w')w=v;else if(ax==='h')h=v;else d=v;
+  ghost.scale.set(w/1000,h/1000,d/1000);ghost.position.set((m.x+q.x0+w/2)/1000,((m.y||0)+h/2)/1000,((m.z||0)+q.z0+d/2)/1000);ghost.visible=true}
+ var NM={w:'Eni',h:'Bo‘yi',d:'Chuqurlik'};
+ window.__h95={
+  pointerdown:function(e){if(drag||(e.pointerType==='mouse'&&e.button!==0)||e.target!==cv)return false;var m=selm();if(!okm(m)||document.body.classList.contains('cl'))return false;
+   setRay(e);var vis=hs.filter(function(h){return h.visible});if(!vis.length)return false;
+   /* tutqich yuzasini kattalashtirib tanlash (barmoq uchun) */var best=null,bd=1e9,tc=e.pointerType!=='mouse';
+   vis.forEach(function(h){var c=h.position,rr=h.scale.x*(tc?2:1.5),oc=c.clone().sub(ray.ray.origin),tp=oc.dot(ray.ray.direction);if(tp<0)return;var dd=oc.sub(ray.ray.direction.clone().multiplyScalar(tp)).length();if(dd<rr&&tp<bd){bd=tp;best=h}});
+   if(!best)return false;var ax=best.userData.ax,o=pos(m,ax),q=P.foot(m);
+   drag={id:e.pointerId,ax:ax,m:m,o:o,v0:ax==='w'?m.w:ax==='h'?m.h:m.d,t0:0,v:null};var t0=tAlong(o,AX[ax]);if(t0==null){drag=null;return false}drag.t0=t0;
+   try{R.ctl.enabled=false}catch(x){}try{cv.setPointerCapture(e.pointerId)}catch(x){}return true},
+  pointermove:function(e){if(!drag||e.pointerId!==drag.id)return false;var v=val(e);if(v==null)return true;drag.v=v;showGhost(drag.m,drag.ax,v);pill.textContent=NM[drag.ax]+': '+v+' mm';pill.style.display='block';return true},
+  pointerup:function(e){if(!drag||e.pointerId!==drag.id)return false;fin(true);return true},
+  pointercancel:function(e){if(!drag||e.pointerId!==drag.id)return false;fin(false);return true}};
+ function fin(ok){var d=drag;drag=null;ghost.visible=false;pill.style.display='none';try{R.ctl.enabled=true}catch(x){}
+  if(ok&&d.v!=null&&d.v!==d.v0){d.m[d.ax]=d.v;try{P.commit();P.all()}catch(x){window.__lg&&__lg(x)}try{P.toast(NM[d.ax]+': '+d.v+' mm')}catch(x){}}}
+ window.addEventListener('blur',function(){if(drag)fin(false)});
+ document.addEventListener('visibilitychange',function(){if(document.hidden&&drag)fin(false)});
+ var n=0,iv=setInterval(function(){P=window.__pro;R=window.__r3;cv=document.querySelector('#vp canvas');
+  if(P&&R&&R.scene&&R.cam&&cv&&window.THREE&&P.foot){clearInterval(iv);try{init()}catch(e){window.__lg&&__lg(e)}}else if(++n>100)clearInterval(iv)},250);
 }catch(e){window.__lg&&__lg(e)}})();
 </script>
 
