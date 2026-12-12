@@ -8755,7 +8755,7 @@ body[data-t="3d"] #fsb{display:block;position:absolute;right:10px;top:10px;z-ind
  function scan(){try{var m=P.S.mods,s=m.length+'|';for(var i=0;i<m.length;i++){var q=m[i];s+=q.id+','+q.x+','+q.y+','+(q.z||0)+','+q.w+','+q.h+','+q.d+','+(q.rot||0)+','+(q.hid?1:0)+';'}
   s+=P.S.set.snap+'|'+P.S.set.gs;if(s===sig)return;sig=s;var R=P.colls();ids=Object.keys(R).filter(function(k){return R[k]===1}).map(Number);cnt=ids.length;if(ci>=cnt)ci=0;paint()}catch(e){window.__lg&&__lg(e)}}
  function build(){var vp=document.getElementById('vp');if(!vp||box)return;
-  box=document.createElement('div');box.style.cssText='position:absolute;right:10px;top:10px;display:flex;gap:4px;z-index:4';
+  box=document.createElement('div');box.style.cssText='position:absolute;right:10px;bottom:60px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;z-index:4';
   function mk(){var b=document.createElement('button');b.type='button';b.style.cssText='padding:5px 10px;font-size:12px;min-height:32px;background:color-mix(in srgb,var(--pn) 88%,transparent);backdrop-filter:blur(8px);box-shadow:var(--sh)';box.appendChild(b);return b}
   bc=mk();bg=mk();
   bc.onclick=function(){if(!cnt){say('Modullar kesishmayapti');return}var id=ids[ci%cnt];ci++;P.S.sel=id;try{P.all()}catch(e){window.__lg&&__lg(e)}say('Kesishayotgan modul tanlandi ('+ci+'/'+cnt+')')};
@@ -8826,7 +8826,7 @@ body[data-t="3d"] #fsb{display:block;position:absolute;right:10px;top:10px;z-ind
  var AX=null;
  function upd(){try{if(drag)return;var m=selm(),on=okm(m)&&!document.body.classList.contains('cl');
   hs.forEach(function(h){h.visible=false});if(!on)return;var cam=R.cam,tc='ontouchstart' in window;
-  hs.forEach(function(h){h.position.copy(pos(m,h.userData.ax));var dist=cam.position.distanceTo(h.position);h.scale.setScalar(Math.max(.012,dist*(tc?.032:.02)));h.visible=true})}catch(e){window.__lg&&__lg(e)}}
+  hs.forEach(function(h){h.position.copy(pos(m,h.userData.ax));var dist=cam.position.distanceTo(h.position);h.scale.setScalar(Math.max(.006,dist*(tc?.011:.007)));h.visible=true})}catch(e){window.__lg&&__lg(e)}}
  function setRay(e){var r=cv.getBoundingClientRect();v2.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(v2,R.cam)}
  function tAlong(o,a){/* nur va o'q chizig'i orasidagi eng yaqin nuqta parametri */
   var D=ray.ray.direction,O=ray.ray.origin,w0=o.clone().sub(O),b=a.dot(D),d=a.dot(w0),e2=D.dot(w0),den=1-b*b;if(Math.abs(den)<1e-4)return null;return (b*e2-d)/den}
@@ -8838,7 +8838,7 @@ body[data-t="3d"] #fsb{display:block;position:absolute;right:10px;top:10px;z-ind
   pointerdown:function(e){if(drag||(e.pointerType==='mouse'&&e.button!==0)||e.target!==cv)return false;var m=selm();if(!okm(m)||document.body.classList.contains('cl'))return false;
    setRay(e);var vis=hs.filter(function(h){return h.visible});if(!vis.length)return false;
    /* tutqich yuzasini kattalashtirib tanlash (barmoq uchun) */var best=null,bd=1e9,tc=e.pointerType!=='mouse';
-   vis.forEach(function(h){var c=h.position,rr=h.scale.x*(tc?2:1.5),oc=c.clone().sub(ray.ray.origin),tp=oc.dot(ray.ray.direction);if(tp<0)return;var dd=oc.sub(ray.ray.direction.clone().multiplyScalar(tp)).length();if(dd<rr&&tp<bd){bd=tp;best=h}});
+   vis.forEach(function(h){var c=h.position,rr=h.scale.x*(tc?3.2:2.2),oc=c.clone().sub(ray.ray.origin),tp=oc.dot(ray.ray.direction);if(tp<0)return;var dd=oc.sub(ray.ray.direction.clone().multiplyScalar(tp)).length();if(dd<rr&&tp<bd){bd=tp;best=h}});
    if(!best)return false;var ax=best.userData.ax,o=pos(m,ax),q=P.foot(m);
    drag={id:e.pointerId,ax:ax,m:m,o:o,v0:ax==='w'?m.w:ax==='h'?m.h:m.d,t0:0,v:null};var t0=tAlong(o,AX[ax]);if(t0==null){drag=null;return false}drag.t0=t0;
    try{R.ctl.enabled=false}catch(x){}try{cv.setPointerCapture(e.pointerId)}catch(x){}return true},
@@ -8851,6 +8851,21 @@ body[data-t="3d"] #fsb{display:block;position:absolute;right:10px;top:10px;z-ind
  document.addEventListener('visibilitychange',function(){if(document.hidden&&drag)fin(false)});
  var n=0,iv=setInterval(function(){P=window.__pro;R=window.__r3;cv=document.querySelector('#vp canvas');
   if(P&&R&&R.scene&&R.cam&&cv&&window.THREE&&P.foot){clearInterval(iv);try{init()}catch(e){window.__lg&&__lg(e)}}else if(++n>100)clearInterval(iv)},250);
+}catch(e){window.__lg&&__lg(e)}})();
+</script>
+
+<script>
+/* ===== UstaCAD 9.5 PRO — 4-qism: mobil joylashuv tuzatishlari (til tanlagich, suzuvchi tugmalar, holat satri) ===== */
+(function(){try{
+ var st=document.createElement('style');st.textContent='@media(max-width:800px){#sbar{overflow-x:auto;white-space:nowrap;scrollbar-width:none;-webkit-overflow-scrolling:touch}#sbar::-webkit-scrollbar{display:none}header select.ln95{width:auto;min-width:0;margin-left:auto;font-size:12px;padding:3px 4px}.fab95{width:34px;min-width:34px;height:34px;min-height:0!important;padding:0!important;display:grid!important;place-items:center;font-size:17px!important;line-height:1;border-radius:50%!important}}';document.head.appendChild(st);
+ /* Til tanlagich: position:fixed + select{width:100%} tufayli sarlavhadagi tugmalarni yopib turardi — sarlavha ichiga ko'chiramiz */
+ var hd=document.querySelector('header');
+ [].forEach.call(document.querySelectorAll('body > select'),function(s){var v=[].map.call(s.options,function(o){return o.value}).join();if(hd&&/uz/.test(v)&&/ru/.test(v)){s.removeAttribute('style');s.className='ln95';hd.appendChild(s)}});
+ /* Suzuvchi tugmalar (Ombor, Buyurtma, Foto-render…): telefonda faqat belgi, matn title/aria-label da — panel mazmunini yopmasin */
+ function fab(){if(!window.matchMedia||!matchMedia('(max-width:800px)').matches)return;
+  [].forEach.call(document.querySelectorAll('body > button'),function(b){if(b.dataset.f95||getComputedStyle(b).position!=='fixed')return;var t=(b.textContent||'').trim(),m=t.match(/^(\S+)\s+(.+)$/);
+   if(!m||!/[^\u0000-\u00ff]/.test(m[1]))return;b.dataset.f95='1';b.title=b.title||m[2];b.setAttribute('aria-label',m[2]);b.textContent=m[1];b.classList.add('fab95')})}
+ fab();setTimeout(fab,1500);setTimeout(fab,5000);
 }catch(e){window.__lg&&__lg(e)}})();
 </script>
 
