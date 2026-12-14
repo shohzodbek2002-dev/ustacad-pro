@@ -2215,7 +2215,7 @@ var anim=[],helper=null,dimG=null,XR=false,XP=0,roomG=null,SPIN=null,fillViews=n
 function sketchOn(){return typeof S!=='undefined'&&S&&S.set&&S.set.sk}
 function bzOn(){return !(typeof S!=='undefined'&&S&&S.set&&S.set.bz===0)}
 var __bzT=null;function bzTex(){if(__bzT)return __bzT;var c=document.createElement('canvas');c.width=4;c.height=256;var x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#9cb9d1');g.addColorStop(.55,'#c3d0da');g.addColorStop(1,'#e3e6e8');x.fillStyle=g;x.fillRect(0,0,4,256);__bzT=new THREE.CanvasTexture(c);__bzT.encoding=THREE.sRGBEncoding;return __bzT}
-function applySketch(){var on=sketchOn(),bz=bzOn()&&!on&&!dark;scene.background=bz?bzTex():new THREE.Color(on?0xc9c9cd:(dark?0x1b1a17:0xeeeae3));lineMat.color.set(on?0x141414:(bz?0x1b1b1b:0x2b2b2b));lineMat.opacity=on?.95:(bz?.8:.35);grid.visible=!on&&!bz;floor.material.opacity=on?.16:(bz?.2:.25);try{renderer.toneMappingExposure=bz?1.08:1.0;scene.children.forEach(function(o){if(o.isHemisphereLight)o.intensity=bz?.62:.45});fill.intensity=bz?.42:.25;fill.position.set(-3,bz?2.5:2,bz?4:-2)}catch(e){window.__lg&&__lg(e)}try{bzPost()}catch(e){window.__lg&&__lg(e)}}
+function applySketch(){var on=sketchOn(),bz=bzOn()&&!on&&!dark;scene.background=bz?bzTex():new THREE.Color(on?0xc9c9cd:(dark?0x1b1a17:0xeeeae3));lineMat.color.set(on?0x141414:(bz?0x1b1b1b:0x2b2b2b));lineMat.opacity=on?.95:(bz?.8:.35);grid.visible=!on&&!bz;floor.material.opacity=on?.16:(bz?.2:.25);try{renderer.toneMappingExposure=bz?1.08:1.0;scene.children.forEach(function(o){if(o.isHemisphereLight){o.intensity=bz?.62:.45;o.groundColor.set(bz?0xa8aeb4:0x887766)}});fill.intensity=bz?.42:.25;fill.position.set(-3,bz?2.5:2,bz?4:-2)}catch(e){window.__lg&&__lg(e)}try{bzPost()}catch(e){window.__lg&&__lg(e)}}
 /* PRO: yer bilan kontakt soyasi (ambient occlusion o'rnida) + qirralar aniqligi */
 var __ao=null;
 function bzAO(){if(__ao)return __ao;var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d'),g=x.createRadialGradient(64,64,10,64,64,64);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.55,'rgba(0,0,0,.22)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128);var t=new THREE.CanvasTexture(c);__ao=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));__ao.rotation.x=-Math.PI/2;__ao.renderOrder=-1;__ao.raycast=function(){};__ao.visible=false;scene.add(__ao);return __ao}
@@ -3126,6 +3126,7 @@ function ovFrame(p,G,s0,s1,Hh,ft,tp,Fd,hp,m){
  st(s0,s0+b,0,ft,y0+b,ih,FM,'Eshik',kp);st(s1-b,s1,0,ft,y0+b,ih,FM,'Eshik',kp);
  var a=s0+b,c=s1-b,yb=y0+b;
  if(tp==='shisha'||tp==='alyumin')st(a,c,ft/2-2,ft/2+2,yb,ih,GL,'Shisha');
+ if(tp==='alyumin'){var GK=new THREE.MeshStandardMaterial({color:0x141516,roughness:.75,metalness:0});st(a,c,ft/2-4,ft/2+4,yb+ih-3,3,GK,'Zichlagich');st(a,c,ft/2-4,ft/2+4,yb,3,GK,'Zichlagich');st(a,a+3,ft/2-4,ft/2+4,yb+3,ih-6,GK,'Zichlagich');st(c-3,c,ft/2-4,ft/2+4,yb+3,ih-6,GK,'Zichlagich')}
  else if(tp==='shaker')st(a,c,3,ft-5,yb,ih,Fd,'Eshik');
  else if(tp==='ramkali')st(a,c,5,13,yb,ih,Fd,'Eshik');
  else if(tp==='vitrina'){var gh=Math.round((Hh-3*b)*.55),p2=Hh-3*b-gh;
