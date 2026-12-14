@@ -169,7 +169,7 @@ window.addEventListener('load',function(){
 });
 </script>
 <header>
-<h1><span class="logo">U</span><span>Usta<b>CAD</b> <small style="font-weight:600;color:var(--mt);letter-spacing:.4px">9.5 PRO · v9</small></span></h1><span class="sp"></span>
+<h1><span class="logo">U</span><span>Usta<b>CAD</b> <small style="font-weight:600;color:var(--mt);letter-spacing:.4px">9.5 PRO · v10</small></span></h1><span class="sp"></span>
 <button id="undo" title="Bekor qilish (Ctrl+Z)" aria-label="Orqaga">↶ Orqaga</button><button id="redo" title="Qaytarish (Ctrl+Y)" aria-label="Oldinga">↷ Oldinga</button>
 <button id="cmode" class="pr">Mijoz rejimi</button><button id="new">Yangi loyiha</button><button id="theme">◐ Rejim</button><button id="hlp" title="Tezkor tugmalar (?)" aria-label="Yordam">?</button>
 </header>
@@ -2215,7 +2215,7 @@ var anim=[],helper=null,dimG=null,XR=false,XP=0,roomG=null,SPIN=null,fillViews=n
 function sketchOn(){return typeof S!=='undefined'&&S&&S.set&&S.set.sk}
 function bzOn(){return !(typeof S!=='undefined'&&S&&S.set&&S.set.bz===0)}
 var __bzT=null;function bzTex(){if(__bzT)return __bzT;var c=document.createElement('canvas');c.width=4;c.height=256;var x=c.getContext('2d'),g=x.createLinearGradient(0,0,0,256);g.addColorStop(0,'#9cb9d1');g.addColorStop(.55,'#c3d0da');g.addColorStop(1,'#e3e6e8');x.fillStyle=g;x.fillRect(0,0,4,256);__bzT=new THREE.CanvasTexture(c);__bzT.encoding=THREE.sRGBEncoding;return __bzT}
-function applySketch(){var on=sketchOn(),bz=bzOn()&&!dark;scene.background=bz?bzTex():new THREE.Color(on?0xc9c9cd:(dark?0x1b1a17:0xeeeae3));lineMat.color.set(on?0x141414:(bz?0x1b1b1b:0x2b2b2b));lineMat.opacity=on?(bz?.7:.95):(bz?.5:.35);grid.visible=!on&&!bz;floor.material.opacity=bz?.2:(on?.16:.25);try{renderer.toneMappingExposure=bz?1.08:1.0;scene.children.forEach(function(o){if(o.isHemisphereLight){o.intensity=bz?.62:.45;o.groundColor.set(bz?0xa8aeb4:0x887766)}});fill.intensity=bz?.42:.25;fill.position.set(-3,bz?2.5:2,bz?4:-2)}catch(e){window.__lg&&__lg(e)}try{bzPost()}catch(e){window.__lg&&__lg(e)}}
+function applySketch(){var on=sketchOn(),bz=bzOn()&&!dark;scene.background=bz?bzTex():new THREE.Color(on?0xc9c9cd:(dark?0x1b1a17:0xeeeae3));lineMat.color.set(on?0x141414:(bz?0x1b1b1b:0x2b2b2b));lineMat.opacity=on?(bz?.6:.95):(bz?.3:.35);grid.visible=!on&&!bz;floor.material.opacity=bz?.2:(on?.16:.25);try{renderer.toneMappingExposure=bz?1.08:1.0;scene.children.forEach(function(o){if(o.isHemisphereLight){o.intensity=bz?.62:.45;o.groundColor.set(bz?0xa8aeb4:0x887766)}});fill.intensity=bz?.42:.25;fill.position.set(-3,bz?2.5:2,bz?4:-2)}catch(e){window.__lg&&__lg(e)}try{bzPost()}catch(e){window.__lg&&__lg(e)}}
 /* PRO: yer bilan kontakt soyasi (ambient occlusion o'rnida) + qirralar aniqligi */
 var __ao=null;
 function bzAO(){if(__ao)return __ao;var c=document.createElement('canvas');c.width=c.height=128;var x=c.getContext('2d'),g=x.createRadialGradient(64,64,10,64,64,64);g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(.55,'rgba(0,0,0,.22)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,128,128);var t=new THREE.CanvasTexture(c);__ao=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));__ao.rotation.x=-Math.PI/2;__ao.renderOrder=-1;__ao.raycast=function(){};__ao.visible=false;scene.add(__ao);return __ao}
@@ -2354,7 +2354,7 @@ function pbMat(n,ov){
  o={color:tex?new THREE.Color(0xffffff):c,roughness:sp.r,metalness:sp.m,envMapIntensity:sp.env},M;
  if((sp.cc>0||sp.gl)&&THREE.MeshPhysicalMaterial){o.clearcoat=sp.cc;o.clearcoatRoughness=sp.ccr;M=new THREE.MeshPhysicalMaterial(o)}
  else M=new THREE.MeshStandardMaterial(o);
- if(tex){M.map=tex.m;if(sp.tx!=='grain'){M.bumpMap=tex.b;M.bumpScale=sp.tx==='brushed'?sp.bs*.7:(sp.tx==='wood'?sp.bs*.25:(sp.tx==='beton'?sp.bs*.15:sp.bs*2))}M.roughnessMap=tex.r}
+ if(tex){M.map=tex.m;if(sp.tx!=='grain'&&sp.tx!=='wood'){M.bumpMap=tex.b;M.bumpScale=sp.tx==='brushed'?sp.bs*.7:(sp.tx==='wood'?sp.bs*.25:(sp.tx==='beton'?sp.bs*.15:sp.bs*2))}M.roughnessMap=tex.r}
  if(sp.op<1){M.transparent=true;M.opacity=sp.op}
  M.userData.pbr=n;M.userData.tx=sp.tx;M.userData.bc=c.clone();M.userData.tmm=sp.ts||600;M.userData.envk=sp.env;
  return M}
