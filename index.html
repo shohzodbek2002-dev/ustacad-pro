@@ -8406,7 +8406,7 @@ function parseTree(d){
 function triData(b){
   var g=u32(b,0),p=4,groups=[];
   for(var gi=0;gi<g;gi++){
-    var L=u32(b,p),name=utf16(b,p+4,(L-1)>>1),mp=p+2*L+4,mat=[];
+    var L=u32(b,p),name=utf16(b,p+4,L).replace(/\0+$/,''),mp=p+2*L+4,mat=[];
     for(var i=0;i<16;i++)mat.push(f64(b,mp+8*i));
     var q=mp+128+1,cnt=u32(b,q);q+=4;
     var pos=new Float32Array(cnt*9),nor=new Float32Array(cnt*9),dv=new DataView(b.buffer,b.byteOffset);
@@ -8462,8 +8462,12 @@ function parse(input){
     var nm=o.f.Name?o.f.Name.v:'';
     if(objs){objs.kids.forEach(function(c){walk(c,M,depth+1)});return}
     if(o.f.Vis||/габарит/i.test(nm))return;      /* ko'rinmas gabarit ramka */
-    var it=pick(nm,o.f.FastID?o.f.FastID.raw:null);
-    if(!it)return;                                  /* shurup/teshik kabi geometriyasiz element */
+    var it=pick(nm,o.f.FastID?o.f.FastID.raw:null),tdf=o.f.TriData;
+    if(!it&&tdf&&tdf.v&&tdf.v.length>8){      /* F3D: geometriya obyektning o'zida (FurnList da yo'q) */
+      try{it={groups:triData(tdf.v)};it.groups.forEach(function(g){g.mat=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]})}catch(e){it=null}   /* bu yerda guruh matritsasi = tekstura matritsasi, geometriyaga qo'llanmaydi */
+    }
+    if(!it)return;
+    if(!nm)nm=(o.f.Mat&&o.f.Mat.v)||'Detal';                                  /* shurup/teshik kabi geometriyasiz element */
     it.groups.forEach(function(g){
       var n=g.count,P=new Float32Array(n*9),N=new Float32Array(n*9),m=g.mat,id=true;
       for(var q=0;q<16;q++)if(Math.abs(m[q]-(q%5===0?1:0))>1e-9){id=false;break}
@@ -8514,7 +8518,7 @@ var U=null,T=window.THREE;
 var CDN='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
 var OCC='https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/';
 var JSZ='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-var EXT={glb:'gltf',gltf:'gltf',obj:'obj',stl:'stl',fbx:'fbx',step:'step',stp:'step',iges:'iges',igs:'iges',brep:'brep',brp:'brep',fr3d:'fr3d',dae:'dae',ply:'ply','3ds':'tds','3mf':'tmf',amf:'amf',wrl:'wrl',vrml:'wrl'};
+var EXT={glb:'gltf',gltf:'gltf',obj:'obj',stl:'stl',fbx:'fbx',step:'step',stp:'step',iges:'iges',igs:'iges',brep:'brep',brp:'brep',fr3d:'fr3d',f3d:'fr3d',dae:'dae',ply:'ply','3ds':'tds','3mf':'tmf',amf:'amf',wrl:'wrl',vrml:'wrl'};
 var models=[],sel=null,uid=0,helper=null,mode='h',G=null,TAP=null,panel=null,libs={},magnet=true,nstep=10,lock=false;
 function msg(t){try{if(typeof toast==='function')return toast(t)}catch(e){}console.log(t)}
 function esc(s){return String(s).replace(/[&<>"'`]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]})}
@@ -8645,7 +8649,7 @@ function importFiles(files){
   collect(files).then(function(all){
     var res={},prim=[],seen={};
     all.forEach(function(e){res[bname(e.name).toLowerCase()]=URL.createObjectURL(new Blob([e.buf]));if(EXT[ext(e.name)]&&!seen[e.name]){seen[e.name]=1;prim.push(e)}});
-    if(!prim.length)throw new Error('Model fayli topilmadi (GLB, GLTF, OBJ, STL, FBX, STEP, IGES, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, FR3D yoki ZIP kerak). .b3d uchun «B3D import (Bazis)» tugmasidan foydalaning');
+    if(!prim.length)throw new Error('Model fayli topilmadi (GLB, GLTF, OBJ, STL, FBX, STEP, IGES, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, FR3D/F3D (Bazis) yoki ZIP kerak). .b3d uchun «B3D import (Bazis)» tugmasidan foydalaning');
     if(prim.length>20)prim=prim.slice(0,20);
     var added=0,errs=[];
     return prim.reduce(function(p,e){return p.then(function(){return loadOne(e,all,res).then(function(r){addModel(r,r.title||bname(e.name));added++}).catch(function(er){errs.push(bname(e.name)+': '+(er&&er.message||er))})})},Promise.resolve())
@@ -8945,14 +8949,14 @@ function buildUI(){
   if(document.getElementById('m3_btn'))return true;
   var host=document.getElementById('b3d_btn')||document.getElementById('x_imp');if(!host)return false;
   var row=host.parentNode,box=document.createElement('div');box.style.cssText='display:grid;gap:8px;margin:8px 0';
-  box.innerHTML='<button id="m3_btn" style="padding:14px;border:0;border-radius:10px;background:#cd8b52;color:#fff;font:700 16px system-ui;text-align:left">📦 3D MODEL IMPORT</button><button id="m3_list" style="padding:12px;border:1px solid #4a3f31;border-radius:10px;background:#2b241b;color:#efe9df;font:inherit;text-align:left">Import qilingan modellar</button><p style="font-size:12px;color:var(--mt);margin:0">3D import: GLB, GLTF, OBJ, STL, FBX, STEP, IGES, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, ZIP, FR3D. Bir nechta fayl tanlash yoki faylni 3D oynaga tashlash mumkin (.gltf bilan .bin va rasmlarni, .obj bilan .mtl ni birga tanlang). Modelni ushlab sudrang: Gorizontal, Vertikal yoki Erkin rejim, Magnit qirralarga yopishtiradi. Tanlangan model sozlamalari «Tanlangan modul» kartasida (⚙): eni/bo‘yi/chuqurligi, modulga joylash, eshik/tortmani ochish.</p>';
+  box.innerHTML='<button id="m3_btn" style="padding:14px;border:0;border-radius:10px;background:#cd8b52;color:#fff;font:700 16px system-ui;text-align:left">📦 3D MODEL IMPORT</button><button id="m3_list" style="padding:12px;border:1px solid #4a3f31;border-radius:10px;background:#2b241b;color:#efe9df;font:inherit;text-align:left">Import qilingan modellar</button><p style="font-size:12px;color:var(--mt);margin:0">3D import: GLB, GLTF, OBJ, STL, FBX, STEP, IGES, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, ZIP, FR3D/F3D (Bazis furnitura). Bir nechta fayl tanlash yoki faylni 3D oynaga tashlash mumkin (.gltf bilan .bin va rasmlarni, .obj bilan .mtl ni birga tanlang). Modelni ushlab sudrang: Gorizontal, Vertikal yoki Erkin rejim, Magnit qirralarga yopishtiradi. Tanlangan model sozlamalari «Tanlangan modul» kartasida (⚙): eni/bo‘yi/chuqurligi, modulga joylash, eshik/tortmani ochish.</p>';
   row.insertAdjacentElement('afterend',box);
   var f=document.createElement('input');f.type='file';f.multiple=true;f.id='m3_file';f.style.display='none';box.appendChild(f);   /* accept yo'q: iOS kengaytmalarni bloklamasin */
   box.querySelector('#m3_btn').onclick=function(){f.value='';f.click()};
   f.onchange=function(){importFiles(f.files)};
   box.querySelector('#m3_list').onclick=openList;
   var bf=document.getElementById('b3d_file');   /* B3D tugmasiga .fr3d tanlansa ham ochilsin */
-  if(bf){bf.removeAttribute('accept');window.addEventListener('change',function(e){if(e.target!==bf)return;var fl=bf.files&&bf.files[0];if(fl&&/\.(fr3d|glb|gltf|obj|stl|fbx|step|stp|iges|igs|brep|brp|dae|ply|3ds|3mf|amf|wrl|vrml|zip)$/i.test(fl.name)){e.stopImmediatePropagation();importFiles([fl])}},true)}
+  if(bf){bf.removeAttribute('accept');window.addEventListener('change',function(e){if(e.target!==bf)return;var fl=bf.files&&bf.files[0];if(fl&&/\.(fr3d|f3d|glb|gltf|obj|stl|fbx|step|stp|iges|igs|brep|brp|dae|ply|3ds|3mf|amf|wrl|vrml|zip)$/i.test(fl.name)){e.stopImmediatePropagation();importFiles([fl])}},true)}
   return true;
 }
 function init(){
