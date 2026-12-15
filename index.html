@@ -8818,12 +8818,19 @@ function setDim(M,i,mm){
   h.updateMatrixWorld(true);
 }
 function modBox(){
-  try{var id=U.sel;if(id==null)return null;var g=null;
-    U.root.traverse(function(c){if(!g&&c.userData&&c.userData.id===id)g=c});
+  try{var id=U.sel,g=null;
+    if(id!=null)U.root.traverse(function(c){if(!g&&c.userData&&c.userData.id===id)g=c});
+    if(!g){  /* v3.8: modul tanlanmagan bo'lsa — modelga eng yaqin modulni avtomatik olamiz */
+      var best=1e18,mc=sel?new T.Box3().setFromObject(sel.holder).getCenter(new T.Vector3()):null;
+      U.root.children.forEach(function(c){
+        if(!c.userData||c.userData.id==null||c.visible===false)return;
+        c.updateMatrixWorld(true);var bb=new T.Box3().setFromObject(c);if(bb.isEmpty()||!isFinite(bb.min.x))return;
+        var d=mc?bb.distanceToPoint(mc):0;if(d<best){best=d;g=c}});
+    }
     if(!g)return null;g.updateMatrixWorld(true);var b=new T.Box3().setFromObject(g);return b.isEmpty()?null:b}catch(e){return null}
 }
 function putInMod(M,fit){
-  var mb=modBox();if(!mb){msg('Avval 3D da biror modulni bosib tanlang');return false}
+  var mb=modBox();if(!mb){msg('Loyihada modul yo‘q. Avval modul (tumba/shkaf) qo‘shing, keyin «Modulga joylash» ni bosing');return false}
   if(fit.indexOf('w')>=0)setDim(M,Math.abs(Math.sin(M.holder.rotation.y))>.7?2:0,(mb.max.x-mb.min.x)*1000);
   if(fit.indexOf('h')>=0)setDim(M,1,(mb.max.y-mb.min.y)*1000);
   var bm=box(M),cm=bm.getCenter(new T.Vector3()),h=M.holder;
