@@ -8814,12 +8814,14 @@ var BS='padding:8px 10px;margin:2px;border:1px solid #4a3f31;border-radius:9px;b
 var CB='min-width:36px;height:34px;padding:0 6px;border:1px solid #4a3f31;border-radius:8px;background:#2b241b;color:#efe9df;font:inherit;cursor:pointer;';
 var ON='background:#b4682a;color:#fff;',GN='background:#2a6a3a;color:#fff;';
 var IS='width:100%;padding:7px;border-radius:8px;border:1px solid #4a3f31;background:#14110d;color:#efe9df;font:inherit;box-sizing:border-box';
-var chip=null,card=null;
+var chip=null,card=null,propsObs=null;
+function syncProps(){var pr=document.getElementById('props');if(!pr)return;var hide=false;try{hide=!!sel&&U.sel==null}catch(e){}pr.style.display=hide?'none':''}
 function chg(){var M=sel;if(!M)return;M.holder.updateMatrixWorld(true);if(helper)helper.update();updFields();wake()}
 function cycleMode(){mode=mode==='h'?'v':mode==='v'?'f':'h'}
 function showCard(){
   var bt=document.querySelector('#bt [data-t="panel"]');if(bt&&!bt.classList.contains('on'))bt.click();
-  setTimeout(function(){var c=document.getElementById('m3_card');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})},150);
+  var pr=document.getElementById('props'),dt=pr&&pr.parentNode;if(dt&&dt.tagName==='DETAILS')dt.open=true;
+  setTimeout(function(){var c=document.getElementById('m3_card');if(c)c.scrollIntoView({block:'start',behavior:'smooth'})},150);
 }
 function ensureChip(){
   if(chip)return chip;
@@ -8842,15 +8844,18 @@ function drawChip(){
 }
 function ensureCard(){
   var el=document.getElementById('m3_card');if(el&&document.body.contains(el)){card=el;return el}
-  var bt=document.getElementById('m3_btn'),host=bt&&bt.parentNode;if(!host)return null;
+  var pr=document.getElementById('props'),host=pr&&pr.parentNode,ref=pr;
+  if(!host){var bt=document.getElementById('m3_btn');host=bt&&bt.parentNode;ref=host&&host.querySelector('p')}
+  if(!host)return null;
   card=document.createElement('div');card.id='m3_card';
-  card.style.cssText='display:none;border:1px solid #4a3f31;border-radius:12px;padding:10px;background:#201b14;color:#efe9df;font:14px system-ui,-apple-system,sans-serif';
-  host.insertBefore(card,host.querySelector('p')||null);
+  card.style.cssText='display:none;border:1px solid #4a3f31;border-radius:12px;padding:10px;margin:6px 0 10px;background:#201b14;color:#efe9df;font:14px system-ui,-apple-system,sans-serif';
+  host.insertBefore(card,ref||null);
+  if(pr&&!propsObs&&window.MutationObserver){propsObs=new MutationObserver(syncProps);propsObs.observe(pr,{childList:true})}
   card.addEventListener('click',cardClick);card.addEventListener('change',cardChange);
   return card;
 }
 function drawCard(){
-  var c=ensureCard();if(!c)return;if(!sel){c.style.display='none';c.innerHTML='';return}
+  var c=ensureCard();if(!c)return;if(!sel){c.style.display='none';c.innerHTML='';syncProps();return}
   var M=sel,h=M.holder,d=dimsMM(M),n=movCount(M),g3='display:grid;grid-template-columns:repeat(3,1fr);gap:6px',g2='display:grid;grid-template-columns:repeat(2,1fr);gap:6px';
   function sec(t){return '<div style="margin:12px 0 4px;font-weight:700;color:#e0b080;font-size:13px">'+t+'</div>'}
   function f(id,l,v,st){return '<label style="font-size:12px;opacity:.9">'+l+'<input id="'+id+'" type="number" inputmode="decimal" step="'+(st||1)+'" value="'+(Math.round(v*10)/10)+'" style="'+IS+'"></label>'}
@@ -8875,6 +8880,7 @@ function drawCard(){
   +sec('Birlik va asbob')
   +'<div>'+b('u:0.001','mm',us==='mm'?ON:'')+b('u:0.01','sm',us==='sm'?ON:'')+b('u:1','m',us==='m'?ON:'')+b('zu','Z-yuqori',M.zup?ON:'')+'</div>'
   +'<div>'+b('cp','⧉ Nusxa')+b('glb','GLB')+b('dl','O‘chirish','color:#ff8a7a;')+'</div>';
+  syncProps();
 }
 function cardClick(e){
   var bt=e.target.closest&&e.target.closest('[data-a]');if(!bt||!sel)return;
@@ -8939,7 +8945,7 @@ function buildUI(){
   if(document.getElementById('m3_btn'))return true;
   var host=document.getElementById('b3d_btn')||document.getElementById('x_imp');if(!host)return false;
   var row=host.parentNode,box=document.createElement('div');box.style.cssText='display:grid;gap:8px;margin:8px 0';
-  box.innerHTML='<button id="m3_btn" style="padding:14px;border:0;border-radius:10px;background:#cd8b52;color:#fff;font:700 16px system-ui;text-align:left">📦 3D MODEL IMPORT</button><button id="m3_list" style="padding:12px;border:1px solid #4a3f31;border-radius:10px;background:#2b241b;color:#efe9df;font:inherit;text-align:left">Import qilingan modellar</button><p style="font-size:12px;color:var(--mt);margin:0">3D import: GLB, GLTF, OBJ, STL, FBX, STEP, IGES, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, ZIP, FR3D. Bir nechta fayl tanlash yoki faylni 3D oynaga tashlash mumkin (.gltf bilan .bin va rasmlarni, .obj bilan .mtl ni birga tanlang). Modelni ushlab sudrang: Gorizontal, Vertikal yoki Erkin rejim, Magnit qirralarga yopishtiradi. Tanlangan model sozlamalari shu yerda (⚙): eni/bo‘yi/chuqurligi, modulga joylash, eshik/tortmani ochish.</p>';
+  box.innerHTML='<button id="m3_btn" style="padding:14px;border:0;border-radius:10px;background:#cd8b52;color:#fff;font:700 16px system-ui;text-align:left">📦 3D MODEL IMPORT</button><button id="m3_list" style="padding:12px;border:1px solid #4a3f31;border-radius:10px;background:#2b241b;color:#efe9df;font:inherit;text-align:left">Import qilingan modellar</button><p style="font-size:12px;color:var(--mt);margin:0">3D import: GLB, GLTF, OBJ, STL, FBX, STEP, IGES, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, ZIP, FR3D. Bir nechta fayl tanlash yoki faylni 3D oynaga tashlash mumkin (.gltf bilan .bin va rasmlarni, .obj bilan .mtl ni birga tanlang). Modelni ushlab sudrang: Gorizontal, Vertikal yoki Erkin rejim, Magnit qirralarga yopishtiradi. Tanlangan model sozlamalari «Tanlangan modul» kartasida (⚙): eni/bo‘yi/chuqurligi, modulga joylash, eshik/tortmani ochish.</p>';
   row.insertAdjacentElement('afterend',box);
   var f=document.createElement('input');f.type='file';f.multiple=true;f.id='m3_file';f.style.display='none';box.appendChild(f);   /* accept yo'q: iOS kengaytmalarni bloklamasin */
   box.querySelector('#m3_btn').onclick=function(){f.value='';f.click()};
