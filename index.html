@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="uz"><head>
-<!-- UstaCAD 9.5 PRO — QA tuzatishlari (2026-12-13):
+<!-- v3.8 (2026-12-15): FR3D/F3D import — Model ichida bir nechta yuqori obyekt bo'lgan (parametrik moyka) fayllar «geometriya topilmadi» berardi; endi tayyor FurnList geometriyasi ishlatiladi.
+ UstaCAD 9.5 PRO — QA tuzatishlari (2026-12-13):
  1) zones(): eshik+tortma sig'masa eshik balandligi manfiy bo'lmaydi (<60 mm bo'lsa tortma-faqat rejimi)
  2) parts(): detal L/W qo'lda o'zgartirilsa kromka metri qayta hisoblanadi
  3) add(): nol/manfiy o'lchamli detal ro'yxatga tushmaydi
@@ -8468,6 +8469,9 @@ function parse(input){
     }
     if(!it)return;
     if(!nm)nm=(o.f.Mat&&o.f.Mat.v)||'Detal';                                  /* shurup/teshik kabi geometriyasiz element */
+    emit(it,nm,M);
+  }
+  function emit(it,nm,M){
     it.groups.forEach(function(g){
       var n=g.count,P=new Float32Array(n*9),N=new Float32Array(n*9),m=g.mat,id=true;
       for(var q=0;q<16;q++)if(Math.abs(m[q]-(q%5===0?1:0))>1e-9){id=false;break}
@@ -8492,6 +8496,19 @@ function parse(input){
   model.kids.forEach(function(k){if(k.kids.some(function(x){return x.key==='Objs'}))top=k});
   info.name=top.f.Name?top.f.Name.v.split('\r')[0]:'';info.article=top.f.Name&&top.f.Name.v.indexOf('\r')>=0?top.f.Name.v.split('\r')[1]:'';
   walk(top,[1,0,0,0,1,0,0,0,1,0,0,0],0);
+  var I3=[1,0,0,0,1,0,0,0,1,0,0,0],bakedName='';
+  if(!parts.length){
+    /* v3.8: Model ichida bitta emas, bir nechta yuqori daraja obyekt bo'lsa (masalan, parametrik moyka) —
+       Bazis tayyor (pishirilgan) butun mahsulot to'rini FurnList da birinchi element qilib saqlaydi.
+       Modelda nomi uchrmaydigan, geometriyali elementlar shu butun mahsulotdir. */
+    var refN={};(function sc(o){if(o.f&&o.f.Name)refN[o.f.Name.v]=1;o.kids.forEach(sc)})(model);
+    lib.forEach(function(it){if(it.groups&&!refN[it.name]){it.groups.forEach(function(g){g.mat=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]});emit(it,it.name||'Detal',I3);if(!bakedName)bakedName=it.name}});
+    if(bakedName)info.name=bakedName;
+  }
+  if(!parts.length){
+    /* oxirgi zaxira: Modelning barcha yuqori daraja obyektlarini yurib chiqish */
+    model.kids.forEach(function(k){if(k.key==='Obj'&&!/габарит|размер/i.test((k.f.Name&&k.f.Name.v)||''))walk(k,I3,0)});
+  }
   if(!parts.length)throw new Error('FR3D: faylda 3D geometriya topilmadi');
   var mn=[1e30,1e30,1e30],mx=[-1e30,-1e30,-1e30],tc=0;
   parts.forEach(function(p){tc+=p.tris;for(var i=0;i<p.pos.length;i+=3)for(var k=0;k<3;k++){var v=p.pos[i+k];if(v<mn[k])mn[k]=v;if(v>mx[k])mx[k]=v}});
