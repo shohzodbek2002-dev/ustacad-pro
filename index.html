@@ -8830,26 +8830,80 @@ function modGroup(){
     }
     return g||null}catch(e){return null}
 }
+/* v3.8: MAHKAMLASH — model modul (yoki tortma fasadi) bilan birga yuradi: modul surilsa, o'lchami o'zgarsa yoki tortma ochilsa */
+var attOn=false;
+function attFind(id){var g=null;U.root.children.forEach(function(c){if(!g&&c.userData&&c.userData.id===id)g=c});return g}
+/* modul LOKAL koordinatasidagi chegara qutisi (modul burilgan bo'lsa ham to'g'ri) */
+function lbox(obj,g){
+  var inv=new T.Matrix4().copy(g.matrixWorld).invert(),bx=new T.Box3(),mm=new T.Matrix4(),v=new T.Vector3(),k;
+  obj.updateMatrixWorld(true);
+  obj.traverse(function(c){
+    if(!c.isMesh||!c.geometry)return;
+    if(!c.geometry.boundingBox)c.geometry.computeBoundingBox();
+    var bb=c.geometry.boundingBox;if(!bb||bb.isEmpty())return;
+    mm.multiplyMatrices(inv,c.matrixWorld);
+    for(k=0;k<8;k++){v.set(k&1?bb.max.x:bb.min.x,k&2?bb.max.y:bb.min.y,k&4?bb.max.z:bb.min.z).applyMatrix4(mm);bx.expandByPoint(v)}
+  });
+  return bx;
+}
+function frontsOf(g){
+  var fr=[];g.updateMatrixWorld(true);
+  g.traverse(function(c){if(c.isMesh&&c.userData&&c.userData.part==='Tortma fasadi'){var b=lbox(c,g);if(!b.isEmpty())fr.push(b)}});
+  fr.sort(function(a,b){return (a.min.y-b.min.y)||(a.min.x-b.min.x)});
+  return fr;
+}
+function attAnchor(at){
+  var g=attFind(at.mid);if(!g)return null;g.updateMatrixWorld(true);
+  if(at.k>=0){
+    var fr=frontsOf(g);
+    if(!fr[at.k])return undefined;           /* modul shu lahzada qayta qurilyapti — bu kadrni o'tkazib yuboramiz */
+    var f=fr[at.k],c0=f.getCenter(new T.Vector3());c0.y=f.min.y;return g.localToWorld(c0);
+  }
+  return new T.Vector3().setFromMatrixPosition(g.matrixWorld);
+}
+function attTick(){
+  var any=false;
+  try{models.forEach(function(M){
+    var at=M.att;if(!at)return;any=true;
+    var a=attAnchor(at);
+    if(a===undefined)return;
+    if(!a){M.att=null;if(sel===M)drawCard();msg('Modul o‘chirildi — quti ajratildi');return}
+    var d=a.clone().sub(at.last);
+    if(d.length()>0.8){at.last.copy(a);return}   /* shubhali sakrash (qayta qurish) — quti siljimaydi */
+    if(d.lengthSq()>1e-10){M.holder.position.add(d);M.holder.updateMatrixWorld(true);at.last.copy(a);if(helper&&sel===M)helper.update();wake()}
+  })}catch(e){}
+  if(any)requestAnimationFrame(attTick);else attOn=false;
+}
+function attach(M,g,k){
+  var at={mid:g.userData.id,k:k,last:null};at.last=attAnchor(at);if(!at.last)return false;
+  M.att=at;if(!attOn){attOn=true;requestAnimationFrame(attTick)}return true;
+}
 /* v3.8: tortma yo'naltirgich/qutisini modul ichiga, tortma fasadi orqasiga avtomatik qo'yadi (takror bossangiz keyingi tortmaga o'tadi) */
 function putInDrawer(M){
-  var g=modGroup(),mb=modBox();if(!g||!mb){msg('Loyihada modul yo‘q. Avval tortmali modul qo‘shing');return false}
-  var fr=[];g.traverse(function(c){if(c.isMesh&&c.userData&&c.userData.part==='Tortma fasadi'){c.updateMatrixWorld(true);var b=new T.Box3().setFromObject(c);if(!b.isEmpty())fr.push(b)}});
-  var bm=box(M),cm=bm.getCenter(new T.Vector3()),h=M.holder,info='';
-  var yBot,zFront;
+  var g=modGroup();if(!g){msg('Loyihada modul yo‘q. Avval tortmali modul qo‘shing');return false}
+  var h=M.holder;g.updateMatrixWorld(true);
+  var gq=new T.Quaternion();g.getWorldQuaternion(gq);
+  var gyaw=new T.Euler().setFromQuaternion(gq,'YXZ').y;
+  h.rotation.y=gyaw;h.updateMatrixWorld(true);
+  var bl=lbox(h,g),sz=bl.getSize(new T.Vector3());
+  if(sz.x>sz.z*1.05){h.rotation.y=gyaw+Math.PI/2;h.updateMatrixWorld(true);bl=lbox(h,g);sz=bl.getSize(new T.Vector3())}   /* uzun tomoni modul chuqurligi bo'ylab */
+  var fr=frontsOf(g),mbl=lbox(g,g),info='',yBot,zFront;
   if(fr.length){
-    fr.sort(function(a,b){return a.min.y-b.min.y});
     M._dr=((M._dr==null?-1:M._dr)+1)%fr.length;
     var f=fr[M._dr];yBot=f.min.y+0.025;zFront=f.min.z-0.003;
     info=(M._dr+1)+'-tortma ('+fr.length+' tadan)';
-  }else{yBot=mb.min.y+0.1;zFront=mb.max.z-0.03;info='tortma fasadi topilmadi, modul ichiga qo‘yildi'}
-  var cx=(mb.min.x+mb.max.x)/2;
-  h.position.x+=cx-cm.x;
-  h.position.y+=yBot-bm.min.y;
-  h.position.z+=zFront-bm.max.z;
+  }else{yBot=mbl.min.y+0.1;zFront=mbl.max.z-0.03;info='tortma fasadi topilmadi, modul ichiga qo‘yildi'}
+  var cl=bl.getCenter(new T.Vector3());
+  var dl=new T.Vector3(0-cl.x,yBot-bl.min.y,zFront-bl.max.z);       /* modul lokal koordinatasida siljish */
+  dl.applyMatrix3(new T.Matrix3().setFromMatrix4(g.matrixWorld));     /* -> dunyo koordinatasiga (burilish va ko'zgu hisobga olinadi) */
+  h.position.add(dl);h.updateMatrixWorld(true);
   chg();
-  var b2=box(M);
-  if(b2.min.z<mb.min.z+0.016)msg('Diqqat: quti modul chuqurligidan uzun ('+Math.round((b2.max.z-b2.min.z)*1000)+' mm). '+info);
-  else msg('Joylandi: '+info+'. Yana bossangiz keyingi tortmaga o‘tadi');
+  var okAtt=attach(M,g,fr.length?M._dr:-1);
+  var b2=lbox(h,g),gs=b2.getSize(new T.Vector3()),mid=g.userData.id;
+  M.attInfo='modul #'+mid+' ('+Math.round((mbl.max.x-mbl.min.x)*1000)+'×'+Math.round((mbl.max.y-mbl.min.y)*1000)+'×'+Math.round((mbl.max.z-mbl.min.z)*1000)+' mm, burilish '+Math.round(gyaw*180/Math.PI)+'°) · '+info+' · quti '+Math.round(gs.x*1000)+'×'+Math.round(gs.y*1000)+'×'+Math.round(gs.z*1000)+' mm';
+  if(b2.min.z<mbl.min.z+0.016)msg('Diqqat: quti modul chuqurligidan uzun. '+info);
+  else msg('v3.8 · '+(okAtt?'🔒 mahkamlandi · ':'')+info);
+  if(sel===M)drawCard();
   return true;
 }
 function putInMod(M,fit){
@@ -8919,6 +8973,7 @@ function drawCard(){
   +'<div style="margin-top:4px;display:flex;align-items:center;flex-wrap:wrap">'+b('n:w:-1','◀ Eni −')+b('n:w:1','Eni + ▶')+'<span style="font-size:12px;opacity:.8;margin:0 4px">qadam</span><select id="m3_st" style="padding:7px;border-radius:8px;border:1px solid #4a3f31;background:#14110d;color:#efe9df;font:inherit">'+[1,10,50,100].map(function(v){return '<option'+(v===nstep?' selected':'')+'>'+v+'</option>'}).join('')+'</select><span style="font-size:12px;opacity:.8;margin-left:4px">mm</span></div>'
   +'<div>'+b('lock',lock?'🔗 Nisbat saqlanadi':'⛓ Alohida o‘zgaradi',lock?ON:'')+'</div>'
   +sec('Tanlangan modulga')
+  +(M.att?'<div style="margin-bottom:4px"><span style="font-size:13px;color:#7fd28f">🔒 Tortmaga mahkamlangan — modul/tortma bilan birga yuradi</span> '+b('detach','🔓 Ajratish')+(M.attInfo?'<div style=\"font-size:11px;opacity:.75;margin-top:3px\">'+esc(M.attInfo)+'</div>':'')+'</div>':'')
   +'<div>'+b('putdr','▣ Tortma ichiga (avto)',GN)+b('put','▣ Modulga joylash')+b('fitw','↔ Modul eniga')+b('fith','↕ Modul bo‘yiga')+'</div>'
   +sec('Eshik / tortma')
   +'<div>'+b('open',(M.opened?'🚪 Yopish':'🚪 Ochish'),M.opened?ON:'')+'<span style="font-size:12px;opacity:.8">'+(n?(M.clips&&M.clips.length?n+' ta animatsiya':n+' ta qism (3D da bosib ham ochasiz)'):'ochiladigan qism topilmadi')+'</span></div>'
@@ -8945,6 +9000,7 @@ function cardClick(e){
   if(a==='fl'){settle(M);return chg()}
   if(a==='rl'){h.rotation.y+=Math.PI/2;return chg()}
   if(a==='rr'){h.rotation.y-=Math.PI/2;return chg()}
+  if(a==='detach'){M.att=null;drawCard();msg('Ajratildi');return}
   if(a==='putdr'){putInDrawer(M);return}
   if(a==='put'){putInMod(M,'');return}
   if(a==='fitw'){putInMod(M,'w');return}
