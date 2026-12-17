@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="uz"><head>
+<!-- v3.16: 3D import: LIB.b3d yetishmagani tuzatildi («LIB[k] is not a function»). -->
 <!-- v3.15: B3D: doira (0x11) konturlar, teshikli (ko'p konturli) detallar 3D da to'g'ri, «kontur yopiq emas» yolg'on xatosi tuzatildi. -->
 <!-- v3.14: Bazis 10.13 .b3d (yangi qiymat turlari 1/2/8), rang BGR, Y-yuqori. -->
 <!-- v3.13: B3D «Model» topilmasa muqobil bo'limlardan o'qiydi, xatoda fayl bo'limlarini ko'rsatadi. -->
@@ -8623,7 +8624,8 @@ var LIB={
   tmf:function(){return need([[function(){return window.JSZip},JSZ],[function(){return window.fflate},CDN+'libs/fflate.min.js'],[function(){return T.ThreeMFLoader},CDN+'loaders/3MFLoader.js']])},
   amf:function(){return need([[function(){return window.JSZip},JSZ],[function(){return window.fflate},CDN+'libs/fflate.min.js'],[function(){return T.AMFLoader},CDN+'loaders/AMFLoader.js']])},
   wrl:function(){return need([[function(){return window.chevrotain},CDN+'libs/chevrotain.min.js'],[function(){return T.VRMLLoader},CDN+'loaders/VRMLLoader.js']])},
-  fr3d:function(){return Promise.resolve()}
+  fr3d:function(){return Promise.resolve()},
+  b3d:function(){return Promise.resolve()}
 };
 function readBuf(f){return f.arrayBuffer?f.arrayBuffer():new Promise(function(res,rej){var r=new FileReader();r.onload=function(){res(r.result)};r.onerror=function(){rej(new Error('Faylni o\'qib bo\'lmadi'))};r.readAsArrayBuffer(f)})}
 /* ---- fayllarni yig'ish (ZIP ichidagilari bilan) ---- */
@@ -9221,7 +9223,7 @@ function buildUI(){
   if(document.getElementById('m3_btn'))return true;
   var host=document.getElementById('b3d_btn')||document.getElementById('x_imp');if(!host)return false;
   var row=host.parentNode,box=document.createElement('div');box.style.cssText='display:grid;gap:8px;margin:8px 0';
-  box.innerHTML='<button id="m3_btn" style="padding:14px;border:0;border-radius:10px;background:#cd8b52;color:#fff;font:700 16px system-ui;text-align:left">📦 3D MODEL IMPORT</button><button id="m3_list" style="padding:12px;border:1px solid #4a3f31;border-radius:10px;background:#2b241b;color:#efe9df;font:inherit;text-align:left">Import qilingan modellar</button><p style="font-size:12px;color:var(--mt);margin:0">3D import: GLB, GLTF, OBJ, STL, FBX, STEP, IGES, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, ZIP, FR3D/F3D (Bazis furnitura). Bir nechta fayl tanlash yoki faylni 3D oynaga tashlash mumkin (.gltf bilan .bin va rasmlarni, .obj bilan .mtl ni birga tanlang). Modelni ushlab sudrang: Gorizontal, Vertikal yoki Erkin rejim, Magnit qirralarga yopishtiradi. Tanlangan model sozlamalari «Tanlangan modul» kartasida (⚙): eni/bo‘yi/chuqurligi, modulga joylash, eshik/tortmani ochish.</p>';
+  box.innerHTML='<button id="m3_btn" style="padding:14px;border:0;border-radius:10px;background:#cd8b52;color:#fff;font:700 16px system-ui;text-align:left">📦 3D MODEL IMPORT</button><button id="m3_list" style="padding:12px;border:1px solid #4a3f31;border-radius:10px;background:#2b241b;color:#efe9df;font:inherit;text-align:left">Import qilingan modellar</button><p style="font-size:12px;color:var(--mt);margin:0">3D import: GLB, GLTF, OBJ, STL, FBX, STEP, IGES, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, ZIP, FR3D/F3D (Bazis furnitura), B3D (Bazis mahsulot). Bir nechta fayl tanlash yoki faylni 3D oynaga tashlash mumkin (.gltf bilan .bin va rasmlarni, .obj bilan .mtl ni birga tanlang). Modelni ushlab sudrang: Gorizontal, Vertikal yoki Erkin rejim, Magnit qirralarga yopishtiradi. Tanlangan model sozlamalari «Tanlangan modul» kartasida (⚙): eni/bo‘yi/chuqurligi, modulga joylash, eshik/tortmani ochish.</p>';
   row.insertAdjacentElement('afterend',box);
   var f=document.createElement('input');f.type='file';f.multiple=true;f.id='m3_file';f.style.display='none';box.appendChild(f);   /* accept yo'q: iOS kengaytmalarni bloklamasin */
   box.querySelector('#m3_btn').onclick=function(){f.value='';f.click()};
