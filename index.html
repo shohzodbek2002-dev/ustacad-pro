@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="uz"><head>
+<!-- v3.13: B3D «Model» topilmasa muqobil bo'limlardan o'qiydi, xatoda fayl bo'limlarini ko'rsatadi. -->
 <!-- v3.12: .b3d (Bazis mahsuloti) ham «3D MODEL IMPORT» orqali sahnaga qo'shiladi (detallar kontur+qalinlik bo'yicha). -->
 <!-- v3.11: FR3D furnitura importida Bazisdagidek avto-joylanadi: QS variant (modul chuqurligiga mos), eni modul eniga, tortma ichiga. -->
 <!-- v3.10: Balandlik (Y) endi cho'zilmaydi (qismlar qattiq siljiydi); Z (uzunlik) QS variant bo'yicha (Bazis Tandem kabi). -->
@@ -8029,7 +8030,14 @@ function parse(buf){
   res.docVersion=val(doc,'VersionMajor',0)+'.'+val(doc,'VersionMinor',0);
   res.parsedBytes=m.p;res.unparsedTail=z.data.length-m.p;
   /* hujjat bolalari ketma-ket davom etadi: Document sanasi to'liq o'qildi; qolgani (Undo/Operations) saqlanadi */
-  var model=get(doc,'Model');if(!model)throw new Error('"Model" bo\'limi topilmadi');
+  var model=get(doc,'Model');
+  if(!model){ /* v3.13: boshqa tuzilish — «Model» ni chuqurroq qidiramiz, bo'lmasa Obj/Objs bor tugunni olamiz */
+    var hasObj=function(x,d){if(!x||!x.c||d>6)return false;for(var i=0;i<x.c.length;i++){var k=x.c[i].k;if(k==='Obj'||k==='Objs'||hasObj(x.c[i],d+1))return true}return false};
+    var deep=function(x,d){if(!x||!x.c||d>6)return null;for(var i=0;i<x.c.length;i++){if(x.c[i].k==='Model')return x.c[i];var f=deep(x.c[i],d+1);if(f)return f}return null};
+    model=deep(doc,0);
+    if(!model){var cand=null;(function f(x,d){if(cand||!x||!x.c||d>6)return;if(x.c.some(function(y){return y.k==='Obj'||y.k==='Objs'})){cand=x;return}x.c.forEach(function(y){f(y,d+1)})})(doc,0);model=cand;if(model)W.push('«Model» bo\'limi topilmadi — "'+model.k+'" bo\'limidagi detallar o\'qildi')}
+    if(!model)throw new Error('"Model" bo\'limi topilmadi. Fayl bo\'limlari: '+(doc.c||[]).slice(0,25).map(function(x){return x.k}).join(', ')+' (versiya '+res.docVersion+')');
+  }
   var frame=null,parts=[];
   function walk(o,path){(o.c||[]).forEach(function(ch){if(ch.k==='Obj'){
       var ty=val(ch,'Type',0),nm=val(ch,'Name','');
