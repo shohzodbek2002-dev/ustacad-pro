@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="uz"><head>
+<!-- v3.15: B3D: doira (0x11) konturlar, teshikli (ko'p konturli) detallar 3D da to'g'ri, «kontur yopiq emas» yolg'on xatosi tuzatildi. -->
 <!-- v3.14: Bazis 10.13 .b3d (yangi qiymat turlari 1/2/8), rang BGR, Y-yuqori. -->
 <!-- v3.13: B3D «Model» topilmasa muqobil bo'limlardan o'qiydi, xatoda fayl bo'limlarini ko'rsatadi. -->
 <!-- v3.12: .b3d (Bazis mahsuloti) ham «3D MODEL IMPORT» orqali sahnaga qo'shiladi (detallar kontur+qalinlik bo'yicha). -->
@@ -7996,11 +7997,16 @@ function node(r,keys,depth){
 function get(n,k){if(!n||!n.c)return null;for(var i=0;i<n.c.length;i++)if(n.c[i].k===k)return n.c[i];return null}
 function val(n,k,d){var c=get(n,k);return c&&c.v!==undefined?c.v:d}
 function contour(b){
-  var v=new DataView(b.buffer,b.byteOffset,b.byteLength),c=v.getUint32(0,true);
-  if(4+c*33!==b.length)return{ok:false,reason:'kontur uzunligi kutilganidan farq qiladi'};
-  var seg=[];for(var i=0;i<c;i++){var o=4+i*33,f=b[o];
-    if(f!==0x10)return{ok:false,reason:'kontur elementi 0x'+f.toString(16)+' (yoy/boshqa) — hali tasdiqlanmagan'};
-    seg.push([v.getFloat64(o+1,true),v.getFloat64(o+9,true),v.getFloat64(o+17,true),v.getFloat64(o+25,true)])}
+  var v=new DataView(b.buffer,b.byteOffset,b.byteLength),c=v.getUint32(0,true),seg=[],o=4,bad={ok:false,reason:'kontur uzunligi kutilganidan farq qiladi'};
+  for(var i=0;i<c;i++){
+    if(o>=b.length)return bad;var f=b[o];
+    if(f===0x10){if(o+33>b.length)return bad;seg.push([v.getFloat64(o+1,true),v.getFloat64(o+9,true),v.getFloat64(o+17,true),v.getFloat64(o+25,true)]);o+=33}
+    else if(f===0x11){ /* v3.15: doira (markaz x,y, radius) -> 48 ta kesma */
+      if(o+25>b.length)return bad;var cx=v.getFloat64(o+1,true),cy=v.getFloat64(o+9,true),r=v.getFloat64(o+17,true),N=48,k,a0,a1;
+      for(k=0;k<N;k++){a0=2*Math.PI*k/N;a1=2*Math.PI*(k+1)/N;seg.push([cx+r*Math.cos(a0),cy+r*Math.sin(a0),k===N-1?cx+r:cx+r*Math.cos(a1),k===N-1?cy:cy+r*Math.sin(a1)])}
+      o+=25}
+    else return{ok:false,reason:'kontur elementi 0x'+f.toString(16)+' (yoy/boshqa) — hali tasdiqlanmagan'}}
+  if(o!==b.length)return bad;
   return{ok:true,seg:seg}}
 function qrot(q,p){var x=q[0],y=q[1],z=q[2],w=q[3],px=p[0],py=p[1],pz=p[2];
   var tx=2*(y*pz-z*py),ty=2*(z*px-x*pz),tz=2*(x*py-y*px);
@@ -8112,7 +8118,9 @@ function validate(parts,frame){var E=[],W=[];
     if(p.L<=0||p.Wd<=0)E.push(t+': nol o\'lcham');
     if(p.thick<=0)E.push(t+': qalinlik nol');
     var s=p.contour.seg,n=s.length,open=false;
-    for(var k=0;k<n;k++){var a=s[k],b=s[(k+1)%n];if(Math.hypot(a[2]-b[0],a[3]-b[1])>0.01)open=true}
+    /* v3.15: ko'p konturli (teshikli) detallar — har bir uchi boshqa kesma uchiga ulangan bo'lishi kerak */
+    for(var k=0;k<n&&!open;k++){[[s[k][0],s[k][1]],[s[k][2],s[k][3]]].forEach(function(pt,e){var f=false;for(var m=0;m<n&&!f;m++){if(m!==k&&(Math.hypot(pt[0]-s[m][0],pt[1]-s[m][1])<=0.01||Math.hypot(pt[0]-s[m][2],pt[1]-s[m][3])<=0.01))f=true}
+      if(!f)open=true})}
     if(open)E.push(t+': kontur yopiq emas');
     var ql=Math.hypot.apply(0,p.quat);if(Math.abs(ql-1)>0.01)W.push(t+': aylanish kvaternioni normallanmagan ('+ql.toFixed(3)+')')});
   if(frame){var bb=B.bbox(parts.filter(function(p){return p.contour&&p.contour.ok}));
@@ -8638,16 +8646,21 @@ function mkMgr(res){var m=new T.LoadingManager();m.setURLModifier(function(u){if
 function dec(buf){return new TextDecoder('utf-8').decode(buf)}
 /* v3.12: B3D detali -> 3D geometriya (yopiq kontur bo'lsa extrude, bo'lmasa chegara qutisi) */
 function b3dGeo(p){
-  var S=p.contour.seg,n=S.length,tol=.05,ok=n>=3,poly=[];
-  if(ok){var u={0:1},ex=[S[0][2],S[0][3]];poly=[[S[0][0],S[0][1]],ex];
-    for(var c=1;c<n&&ok;c++){var f=-1,rv=false;
-      for(var j=0;j<n;j++){if(u[j])continue;var s0=S[j];
-        if(Math.hypot(s0[0]-ex[0],s0[1]-ex[1])<tol){f=j;break}
-        if(Math.hypot(s0[2]-ex[0],s0[3]-ex[1])<tol){f=j;rv=true;break}}
-      if(f<0){ok=false;break}u[f]=1;var sg=S[f];ex=rv?[sg[0],sg[1]]:[sg[2],sg[3]];poly.push(ex)}
-    if(ok&&Math.hypot(ex[0]-poly[0][0],ex[1]-poly[0][1])>tol)ok=false;
-    if(ok){poly.pop();if(poly.length<3)ok=false}}
-  if(ok){try{return new T.ExtrudeGeometry(new T.Shape(poly.map(function(q){return new T.Vector2(q[0],q[1])})),{depth:p.thick,bevelEnabled:false})}catch(e){}}
+  var S=p.contour.seg,n=S.length,tol=.05,u=new Array(n),loops=[],ok=true,s0,j;
+  for(s0=0;s0<n&&ok;s0++){if(u[s0])continue;u[s0]=true;
+    var poly=[[S[s0][0],S[s0][1]]],ex=[S[s0][2],S[s0][3]],closed=false;
+    for(;;){if(Math.hypot(ex[0]-poly[0][0],ex[1]-poly[0][1])<tol){closed=true;break}
+      poly.push(ex);var f=-1,rv=false;
+      for(j=0;j<n;j++){if(u[j])continue;if(Math.hypot(S[j][0]-ex[0],S[j][1]-ex[1])<tol){f=j;break}if(Math.hypot(S[j][2]-ex[0],S[j][3]-ex[1])<tol){f=j;rv=true;break}}
+      if(f<0)break;u[f]=true;ex=rv?[S[f][0],S[f][1]]:[S[f][2],S[f][3]]}
+    if(!closed||poly.length<3)ok=false;else loops.push(poly)}
+  if(ok&&loops.length){try{
+    var inf=loops.map(function(pl){var a=0,x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;pl.forEach(function(q,i){var w=pl[(i+1)%pl.length];a+=q[0]*w[1]-w[0]*q[1];x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});return{pl:pl,ar:Math.abs(a)/2,x0:x0,x1:x1,y0:y0,y1:y1}}).sort(function(a,b){return b.ar-a.ar});
+    var outs=[];
+    inf.forEach(function(L){var host=null;outs.forEach(function(o){if(!host&&L.x0>=o.x0-tol&&L.x1<=o.x1+tol&&L.y0>=o.y0-tol&&L.y1<=o.y1+tol)host=o});
+      if(host&&host.depth<2){host.holes.push(L.pl)}else outs.push({L:L,x0:L.x0,x1:L.x1,y0:L.y0,y1:L.y1,holes:[],depth:0})});
+    var shapes=outs.map(function(o){var sh=new T.Shape(o.L.pl.map(function(q){return new T.Vector2(q[0],q[1])}));o.holes.forEach(function(h){sh.holes.push(new T.Path(h.map(function(q){return new T.Vector2(q[0],q[1])})))});return sh});
+    return new T.ExtrudeGeometry(shapes,{depth:p.thick,bevelEnabled:false})}catch(e){}}
   var bg=new T.BoxGeometry(p.maxx-p.minx,p.maxy-p.miny,p.thick);bg.translate((p.minx+p.maxx)/2,(p.miny+p.maxy)/2,p.thick/2);return bg;
 }
 function loadOne(ent,all,res){
