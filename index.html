@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="uz"><head>
+<!-- v3.19: B3D: 3D jihozlar ro'yxati/tanlash/surish/rang/yashirish/CSV, protsedurali teksturalar, kesim (✂) slayderi, to'r va yorug'lik. -->
+<!-- v3.18: B3D: ichidagi 3D jihozlar (TriData: kreslo, stol, ёlka, pardalar...) o'qiladi va ko'rsatiladi. -->
+<!-- v3.17: B3D ko'rinish: tepadan 3/4 kamera, shift yashirish tugmasi, teshikli detallar (rom, stoleshnitsa), yorug'lik. -->
 <!-- v3.16: 3D import: LIB.b3d yetishmagani tuzatildi («LIB[k] is not a function»). -->
 <!-- v3.15: B3D: doira (0x11) konturlar, teshikli (ko'p konturli) detallar 3D da to'g'ri, «kontur yopiq emas» yolg'on xatosi tuzatildi. -->
 <!-- v3.14: Bazis 10.13 .b3d (yangi qiymat turlari 1/2/8), rang BGR, Y-yuqori. -->
@@ -8012,6 +8015,40 @@ function contour(b){
 function qrot(q,p){var x=q[0],y=q[1],z=q[2],w=q[3],px=p[0],py=p[1],pz=p[2];
   var tx=2*(y*pz-z*py),ty=2*(z*px-x*pz),tz=2*(x*py-y*px);
   return[px+w*tx+(y*tz-z*ty),py+w*ty+(z*tx-x*tz),pz+w*tz+(x*ty-y*tx)]}
+/* v3.18: TriData — 3D jihoz tarmog'i. Format: u32 pastki-mesh soni; har biri: u32 matn uzunligi + UTF-16 material, 16×f64 matritsa, u32 N (=uchburchak×256), 1 bayt, so'ng uchburchaklar (har biri 112 bayt: 9 f32 nuqta, 9 f32 normal, 10 f32 qo'shimcha) */
+function parseTri(td){
+  var dv=new DataView(td.buffer,td.byteOffset,td.byteLength),cnt=dv.getUint32(0,true),p=4,subs=[],i,s;
+  if(cnt<1||cnt>500)return null;
+  for(s=0;s<cnt;s++){
+    if(p+4>td.length)return null;var sl=dv.getUint32(p,true);if(sl>200)return null;p+=4;
+    var mat='';for(i=0;i<sl;i++)mat+=String.fromCharCode(dv.getUint16(p+i*2,true));p+=sl*2;
+    var mt=[];for(i=0;i<16;i++)mt.push(dv.getFloat64(p+i*8,true));p+=128;
+    var N=dv.getUint32(p,true);p+=4;var T=N/256;if(T!==Math.floor(T))return null;p+=1;
+    if(p+T*112>td.length)return null;
+    var pos=new Float32Array(T*9),nor=new Float32Array(T*9);
+    for(var t=0;t<T;t++){var b=p+t*112;for(i=0;i<9;i++){pos[t*9+i]=dv.getFloat32(b+i*4,true);nor[t*9+i]=dv.getFloat32(b+36+i*4,true)}}
+    subs.push({mat:mat,m:mt,T:T,pos:pos,nor:nor});p+=T*112}
+  return p===td.length?subs:null}
+function bgr(c){return((c&255)<<16)|(((c>>8)&255)<<8)|((c>>16)&255)}
+/* THREE guruhini yasaydi (TH — THREE nomlar maydoni) */
+function meshGroup(TH,res,opts){
+  opts=opts||{};var g=new TH.Group(),mc=res.matColors||{};
+  (res.meshes||[]).forEach(function(o,oi){
+    var h=new TH.Group();h.position.set(o.pos[0],o.pos[1],o.pos[2]);h.quaternion.set(o.quat[0],o.quat[1],o.quat[2],o.quat[3]);h.name=o.name;h.userData.mid=oi;
+    o.subs.forEach(function(sb){
+      var geo=new TH.BufferGeometry();geo.setAttribute('position',new TH.BufferAttribute(sb.pos,3));geo.setAttribute('normal',new TH.BufferAttribute(sb.nor,3));
+      var c=mc[sb.mat]||o.color,col=c?bgr(c):0xb0b0b0,nm=sb.mat||'',gl=/стекл|glass|зеркал/i.test(nm),mt=/метал|сталь|хром|латун|нержав|алюм/i.test(nm),tx=opts.tex?opts.tex(nm):null;
+      if(tx){ /* quti proyeksiyasi bo'yicha UV (mm) */
+        var uv=new Float32Array(sb.T*6),pp=sb.pos,nn=sb.nor,t,k,ax,ay,az,a0,b0,X,Y,Z;
+        for(t=0;t<sb.T;t++){ax=Math.abs(nn[t*9]);ay=Math.abs(nn[t*9+1]);az=Math.abs(nn[t*9+2]);
+          for(k=0;k<3;k++){X=pp[t*9+k*3];Y=pp[t*9+k*3+1];Z=pp[t*9+k*3+2];
+            if(ay>=ax&&ay>=az){a0=X;b0=Z}else if(ax>=az){a0=Z;b0=Y}else{a0=X;b0=Y}
+            uv[t*6+k*2]=a0;uv[t*6+k*2+1]=b0}}
+        geo.setAttribute('uv',new TH.BufferAttribute(uv,2))}
+      var m=new TH.Mesh(geo,new TH.MeshStandardMaterial({color:col,map:tx||null,roughness:mt?.35:.75,metalness:mt?.55:0,transparent:gl,opacity:gl?.45:1,side:TH.DoubleSide}));
+      m.name=nm;m.userData.mid=oi;m.userData.c0=col;h.add(m)});
+    g.add(h)});
+  return g}
 /* ---- asosiy parser ---- */
 function parse(buf){
   var u=buf instanceof Uint8Array?buf:new Uint8Array(buf),W=[],res={warnings:W,parts:[]};
@@ -8049,9 +8086,10 @@ function parse(buf){
     if(!model){var cand=null;(function f(x,d){if(cand||!x||!x.c||d>6)return;if(x.c.some(function(y){return y.k==='Obj'||y.k==='Objs'})){cand=x;return}x.c.forEach(function(y){f(y,d+1)})})(doc,0);model=cand;if(model)W.push('«Model» bo\'limi topilmadi — "'+model.k+'" bo\'limidagi detallar o\'qildi')}
     if(!model)throw new Error('"Model" bo\'limi topilmadi. Fayl bo\'limlari: '+(doc.c||[]).slice(0,25).map(function(x){return x.k}).join(', ')+' (versiya '+res.docVersion+')');
   }
-  var frame=null,parts=[];
+  var frame=null,parts=[],meshes=[],mcol={};
   function walk(o,path){(o.c||[]).forEach(function(ch){if(ch.k==='Obj'){
       var ty=val(ch,'Type',0),nm=val(ch,'Name','');
+      var m0=String(val(ch,'Mat','')).split('\r')[0],c0=val(ch,'Color',0);if(m0&&c0&&!mcol[m0])mcol[m0]=c0;
       var tr=get(ch,'Trans'),ct=get(ch,'Contour');
       if(tr&&ct){var q=[val(tr,'Rx',0),val(tr,'Ry',0),val(tr,'Rz',0),val(tr,'Rw',1)],mat=String(val(ch,'Mat','')).split('\r');
         var p={type:ty,name:nm,code:val(ch,'Des',''),artpos:val(ch,'ArtPos',''),id:val(ch,'ID',0),
@@ -8064,12 +8102,15 @@ function parse(buf){
           p.L=Math.max(p.maxx-p.minx,p.maxy-p.miny);p.Wd=Math.min(p.maxx-p.minx,p.maxy-p.miny)}
         else W.push('Detal "'+nm+'" ('+p.code+'): '+C.reason);
         parts.push(p)}
+      else if(tr&&get(ch,'TriData')){var sb=parseTri(get(ch,'TriData').v);
+        if(sb)meshes.push({name:nm,id:val(ch,'ID',0),pos:[val(tr,'X',0),val(tr,'Y',0),val(tr,'Z',0)],quat:[val(tr,'Rx',0),val(tr,'Ry',0),val(tr,'Rz',0),val(tr,'Rw',1)],color:val(ch,'Color',0),subs:sb});
+        else W.push('3D jihoz "'+nm+'": TriData formati tanilmadi')}
       else if(ty===1001){frame={name:nm,w:val(ch,'Width',0),h:val(ch,'Height',0),d:val(ch,'Depth',0)}}
       var cn=get(ch,'Objs');if(cn)walk(cn,path.concat(nm));
       if(!cn&&ch.c&&ch.c.some(function(x){return x.k==='Obj'}))walk(ch,path.concat(nm));
     }else if(ch.k==='Objs')walk(ch,path)})}
   walk(model,[]);
-  res.frame=frame;res.parts=parts;
+  res.frame=frame;res.parts=parts;res.meshes=meshes;res.matColors=mcol;
   res.unknownOps=!!(function f(n){if(n.k==='Opers')return 1;return n.c&&n.c.some(f)})(doc);
   if(res.unknownOps)W.push('Faylda "Opers" (teshik/operatsiya) bloklari bor — ular hali dekodlanmagan, o\'qilmadi');
   return res}
@@ -8079,7 +8120,7 @@ function bbox(parts){var mn=[1e18,1e18,1e18],mx=[-1e18,-1e18,-1e18];
     [[p.minx,p.miny],[p.maxx,p.miny],[p.maxx,p.maxy],[p.minx,p.maxy]].forEach(function(c){[0,p.thick].forEach(function(zz){
       var w=qrot(p.quat,[c[0],c[1],zz]);for(var i=0;i<3;i++){var v=w[i]+p.pos[i];if(v<mn[i])mn[i]=v;if(v>mx[i])mx[i]=v}})})});
   return{min:mn,max:mx,size:[mx[0]-mn[0],mx[1]-mn[1],mx[2]-mn[2]]}}
-root.B3D={parse:parse,bbox:bbox,qrot:qrot,inflate:inflate};
+root.B3D={parse:parse,bbox:bbox,qrot:qrot,inflate:inflate,meshGroup:meshGroup};
 if(typeof module!=='undefined')module.exports=root.B3D;
 })(typeof window!=='undefined'?window:globalThis);
 
@@ -8276,50 +8317,118 @@ function show(r,fname){
   var ov=document.createElement('div');ov.id='b3d_ov';
   ov.style.cssText='position:fixed;left:0;top:0;right:0;bottom:0;height:100dvh;z-index:99990;background:#14110d;color:#efe9df;display:flex;flex-direction:column;font:14px system-ui,-apple-system,sans-serif';
   ov.innerHTML="<div style='display:flex;gap:8px;align-items:center;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 8px;background:#201d18;border-bottom:1px solid #38332b'><button id='b3_x' style='padding:8px 12px'>✕</button><b style='flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap'>B3D · "+esc(fname)+"</b></div>"+
-   "<div id='b3_cv' style='flex:1 1 40%;min-height:170px;position:relative;touch-action:none'><div style='position:absolute;right:6px;top:6px;z-index:2;display:flex;gap:4px'><button data-v='3d'>3D</button><button data-v='front'>Old</button><button data-v='side'>Yon</button><button data-v='top'>Tepa</button></div></div>"+
+   "<div id='b3_cv' style='flex:1 1 40%;min-height:170px;position:relative;touch-action:none'><div style='position:absolute;right:6px;top:6px;z-index:2;display:flex;gap:4px'><button data-v='3d'>3D</button><button data-v='front'>Old</button><button data-v='side'>Yon</button><button data-v='top'>Tepa</button><button data-v='ceil' title='Shiftni yashirish/ko‘rsatish'>Shift</button></div><div style='position:absolute;left:10px;right:10px;bottom:6px;z-index:2;display:flex;gap:8px;align-items:center;font-size:12px;color:#c9c0b0'>✂ <input id='b3_cl' type='range' min='3' max='100' value='100' style='flex:1'></div></div>"+
    "<div id='b3_pn' style='flex:1 1 60%;overflow:auto;padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 10px);background:#201d18;border-top:1px solid #38332b'></div>";
   document.body.appendChild(ov);
   var cv=ov.querySelector('#b3_cv'),pn=ov.querySelector('#b3_pn');
   var sc,cam,grp,wr,R=1000,ray,mouse,selBox=null,off=[0,0,0];
+var selM=null,mobj=[],tab='parts',qo='',clipPl=null,mgrp=null,TX={};
+/* v3.19: protsedurali teksturalar (yog'och, plitka, mato) */
+function texFor(name){
+  var n=String(name||'').toLowerCase(),k=/ясен|дуб|венге|орех|махагон|дерев|вишн|ольх|сосн|берез|wood|oak|walnut/.test(n)?'wood':/плитк|кафел|мозаик|керамо|tile/.test(n)?'tile':/ткан|ковёр|ковер|лён|велюр|обив|шерст|плед|покрыв|fabric|carpet/.test(n)?'fabric':null;
+  if(!k)return null;if(TX[k]!==undefined)return TX[k];
+  try{var c=document.createElement('canvas');c.width=c.height=256;var x=c.getContext('2d'),i,j;
+    if(k==='wood'){x.fillStyle='#ececec';x.fillRect(0,0,256,256);for(i=0;i<46;i++){var px=Math.random()*256;x.strokeStyle='rgba(60,40,20,'+(.05+Math.random()*.1)+')';x.lineWidth=.6+Math.random()*1.6;x.beginPath();for(j=0;j<=256;j+=16){var xx=px+Math.sin(j/38+i)*4;if(j)x.lineTo(xx,j);else x.moveTo(xx,j)}x.stroke()}}
+    else if(k==='tile'){x.fillStyle='#f4f4f4';x.fillRect(0,0,256,256);x.strokeStyle='rgba(70,70,70,.55)';x.lineWidth=5;x.strokeRect(0,0,256,256);x.strokeStyle='rgba(0,0,0,.05)';x.lineWidth=1;for(i=0;i<40;i++){x.beginPath();x.moveTo(Math.random()*256,Math.random()*256);x.lineTo(Math.random()*256,Math.random()*256);x.stroke()}}
+    else{x.fillStyle='#e2e2e2';x.fillRect(0,0,256,256);for(i=0;i<256;i+=4){x.fillStyle=(i/4)%2?'rgba(0,0,0,.08)':'rgba(255,255,255,.12)';x.fillRect(i,0,2,256);x.fillRect(0,i,256,2)}}
+    var t=new THREE.CanvasTexture(c),s=k==='wood'?1/450:k==='tile'?1/300:1/30;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(s,s);
+    if(ren&&ren.capabilities&&ren.capabilities.getMaxAnisotropy)t.anisotropy=Math.min(4,ren.capabilities.getMaxAnisotropy());
+    return TX[k]=t}catch(e){return TX[k]=null}}
+/* v3.19: 3D jihozlar (TriData) — tanlash, yashirish, surish, rang, fokus */
+function hl(i,on){var m=mobj[i];if(!m)return;m.g.traverse(function(o){if(o.isMesh&&o.material&&o.material.emissive)o.material.emissive.setHex(on?0x2a5a9a:0)})}
+function setCol(i,v){var m=mobj[i];m.col=v;m.g.traverse(function(o){if(o.isMesh)o.material.color.setHex(v==null?o.userData.c0:v)})}
+function setVis(i,v){mobj[i].hidden=!v;mobj[i].g.visible=v}
+function resetM(){mobj.forEach(function(m,i){m.g.position.set(m.p0[0],m.p0[1],m.p0[2]);setVis(i,true);setCol(i,null)});if(selM!=null)hl(selM,false);selM=null}
+function pickM(i){var prev=sel;sel=null;if(prev!=null&&byId(prev))build(byId(prev));if(selM!=null)hl(selM,false);selM=i;if(i!=null){hl(i,true);tab='objs'}render()}
+function initMeshes(){
+  mobj=[];if(!(B.meshGroup&&r.meshes&&r.meshes.length))return;
+  mgrp=B.meshGroup(THREE,r,{tex:texFor});grp.add(mgrp);
+  mgrp.children.forEach(function(h,i){var o=r.meshes[i],tr=0,mats=[];
+    o.subs.forEach(function(s){tr+=s.T;if(mats.indexOf(s.mat)<0)mats.push(s.mat)});
+    h.updateMatrixWorld(true);var sz=new THREE.Box3().setFromObject(h).getSize(new THREE.Vector3());
+    mobj.push({g:h,name:o.name,tris:tr,mats:mats,sz:[sz.x,sz.y,sz.z],p0:[h.position.x,h.position.y,h.position.z],hidden:false,col:null})})}
+function focus3(i){if(!cam)return;var bx=new THREE.Box3().setFromObject(mobj[i].g),c=bx.getCenter(new THREE.Vector3()),s=bx.getSize(new THREE.Vector3()),d=Math.max(s.x,s.y,s.z,50)*2.2;
+  cam.position.set(c.x+d*.5,c.y+d*.55,c.z+d*.8);cam.lookAt(c);if(ctl){ctl.target.copy(c);ctl.update()}}
+function objsUI(){
+  var m=selM!=null?mobj[selM]:null,h='',ql=qo.toLowerCase();
+  if(m){h+="<div style='border:1px solid #38332b;border-radius:8px;padding:8px;margin-bottom:8px'><b>"+esc(m.name)+"</b> <span style='color:#9a9285'>· 3D jihoz</span>"+
+    "<div style='font-size:12px;color:#c9c0b0;margin:4px 0'>"+m.tris+" uchburchak · gabarit "+m.sz.map(fx).join(' × ')+" mm<br>Material: "+m.mats.map(esc).join('; ')+"</div>"+
+    "<div><button id='o_hd' style='"+BS+"'>"+(m.hidden?'👁 Ko‘rsatish':'🙈 Yashirish')+"</button><button id='o_iso' style='"+BS+"'>🎯 Faqat shu jihoz</button><button id='o_all' style='"+BS+"'>👁 Hammasi</button><button id='o_fc' style='"+BS+"'>🔍 Fokus</button></div>"+
+    "<div style='margin-top:6px;font-size:12px;color:#9a9285'>Surish qadami <select id='o_st'><option>1</option><option selected>10</option><option>50</option><option>100</option></select> mm</div>"+
+    ['X','Y','Z'].map(function(a,i){return "<button class='om' data-a='"+i+"' data-s='-1' style='"+BS+"'>−"+a+"</button><button class='om' data-a='"+i+"' data-s='1' style='"+BS+"'>+"+a+"</button>"}).join('')+
+    "<div style='margin-top:6px'>Rang <input id='o_cl' type='color' value='"+hex(m.col!=null?m.col:(m.g.children[0]?m.g.children[0].userData.c0:0x808080))+"' style='vertical-align:middle;height:34px'> <button id='o_cr' style='"+BS+"'>Rangni asliga</button></div></div>"}
+  else h+="<div style='font-size:12px;color:#9a9285;margin:4px 0'>Jihozni 3D da yoki ro‘yxatda bosib tanlang.</div>";
+  h+="<div style='display:flex;gap:6px;margin:4px 0'><input id='o_q' placeholder='Qidirish…' value='"+esc(qo)+"' style='flex:1;padding:8px'><button id='o_csv' style='"+BS+"'>CSV</button></div>";
+  h+="<table style='width:100%;border-collapse:collapse;font-size:12px'><tr style='color:#9a9285;text-align:left'><th></th><th>Nomi</th><th>△</th><th>Material</th></tr>"+
+    mobj.map(function(o,i){if(ql&&(o.name+' '+o.mats.join(' ')).toLowerCase().indexOf(ql)<0)return '';
+      return "<tr data-m='"+i+"' style='border-top:1px solid #38332b;cursor:pointer;"+(i===selM?"background:#243a55;":"")+(o.hidden?"opacity:.45":"")+"'><td class='ob_e' data-m='"+i+"'>"+(o.hidden?'🙈':'👁')+"</td><td>"+esc(o.name)+"</td><td>"+o.tris+"</td><td>"+esc(o.mats[0]||'')+"</td></tr>"}).join('')+"</table>";
+  return h}
+
   function snap(){undo.push(JSON.stringify(parts));if(undo.length>60)undo.shift()}
   function colOf(p){return p.colorOverride!=null?p.colorOverride:autoColor(p)}
+  /* v3.17: teshikli (ko'p konturli) detallar uchun geometriya; shift (ship) ni aniqlash va yashirish */
+  var cH=[0,0],ceilOff=true;
+  function holeGeo(p){
+    var S=p.contour.seg,n=S.length,tol=.05,u=new Array(n),loops=[],ok=true,s0,j;
+    for(s0=0;s0<n&&ok;s0++){if(u[s0])continue;u[s0]=true;var poly=[[S[s0][0],S[s0][1]]],ex=[S[s0][2],S[s0][3]],closed=false;
+      for(;;){if(Math.hypot(ex[0]-poly[0][0],ex[1]-poly[0][1])<tol){closed=true;break}poly.push(ex);var f=-1,rv=false;
+        for(j=0;j<n;j++){if(u[j])continue;if(Math.hypot(S[j][0]-ex[0],S[j][1]-ex[1])<tol){f=j;break}if(Math.hypot(S[j][2]-ex[0],S[j][3]-ex[1])<tol){f=j;rv=true;break}}
+        if(f<0)break;u[f]=true;ex=rv?[S[f][0],S[f][1]]:[S[f][2],S[f][3]]}
+      if(!closed||poly.length<3)ok=false;else loops.push(poly)}
+    if(ok&&loops.length){try{
+      var inf=loops.map(function(pl){var a=0,x0=1e18,x1=-1e18,y0=1e18,y1=-1e18;pl.forEach(function(q,i){var w=pl[(i+1)%pl.length];a+=q[0]*w[1]-w[0]*q[1];x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])});return{pl:pl,ar:Math.abs(a)/2,x0:x0,x1:x1,y0:y0,y1:y1}}).sort(function(a,b){return b.ar-a.ar}),outs=[];
+      inf.forEach(function(L){var h=null;outs.forEach(function(o){if(!h&&L.x0>=o.x0-tol&&L.x1<=o.x1+tol&&L.y0>=o.y0-tol&&L.y1<=o.y1+tol)h=o});if(h)h.holes.push(L.pl);else outs.push({L:L,x0:L.x0,x1:L.x1,y0:L.y0,y1:L.y1,holes:[]})});
+      var shapes=outs.map(function(o){var sh=new THREE.Shape(o.L.pl.map(function(q){return new THREE.Vector2(q[0],q[1])}));o.holes.forEach(function(h){sh.holes.push(new THREE.Path(h.map(function(q){return new THREE.Vector2(q[0],q[1])})))});return sh});
+      return new THREE.ExtrudeGeometry(shapes,{depth:p.thick,bevelEnabled:false})}catch(e){}}
+    return new THREE.ExtrudeGeometry(new THREE.Shape(S.map(function(s){return new THREE.Vector2(s[0],s[1])})),{depth:p.thick,bevelEnabled:false})}
+  function isCeil(m){if(!(cH[1]>0)||!grp)return false;m.updateMatrixWorld(true);var b=new THREE.Box3().setFromObject(m),y0=b.min.y-grp.position.y;return (b.max.y-b.min.y)<150&&y0>cH[0]+cH[1]*.88&&(b.max.x-b.min.x)>800&&(b.max.z-b.min.z)>800}
+  function applyCeil(){Object.keys(meshes).forEach(function(k){meshes[k].visible=!(ceilOff&&meshes[k].userData.ceil)})}
   function build(p){
     if(meshes[p.uid]){grp.remove(meshes[p.uid]);meshes[p.uid].traverse(function(o){if(o.geometry)o.geometry.dispose()});delete meshes[p.uid]}
     if(!p.contour||!p.contour.ok)return;
-    var sh=new THREE.Shape(p.contour.seg.map(function(s){return new THREE.Vector2(s[0],s[1])})),g=new THREE.ExtrudeGeometry(sh,{depth:p.thick,bevelEnabled:false}),
-      m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:colOf(p),roughness:.8,metalness:0,side:THREE.DoubleSide,emissive:sel===p.uid?0x2a5a9a:0x000000}));
+    var g=holeGeo(p),
+      m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:colOf(p),map:texFor(p.mat),roughness:.8,metalness:0,side:THREE.DoubleSide,emissive:sel===p.uid?0x2a5a9a:0x000000}));
     m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g),new THREE.LineBasicMaterial({color:sel===p.uid?0x66b3ff:0x3a3228})));
-    m.userData.uid=p.uid;m.quaternion.set(p.quat[0],p.quat[1],p.quat[2],p.quat[3]);m.position.set(p.pos[0],p.pos[1],p.pos[2]);grp.add(m);meshes[p.uid]=m}
+    m.userData.uid=p.uid;m.quaternion.set(p.quat[0],p.quat[1],p.quat[2],p.quat[3]);m.position.set(p.pos[0],p.pos[1],p.pos[2]);grp.add(m);meshes[p.uid]=m;
+    m.userData.ceil=isCeil(m);m.visible=!(ceilOff&&m.userData.ceil)}
   function buildAll(){Object.keys(meshes).forEach(function(k){grp.remove(meshes[k]);meshes[k].traverse(function(o){if(o.geometry)o.geometry.dispose()})});meshes={};parts.forEach(build)}
   function byId(i){for(var k=0;k<parts.length;k++)if(parts[k].uid===i)return parts[k];return null}
   function setup3D(){
     try{ren=new THREE.WebGLRenderer({antialias:true})}catch(e){ren=null}
     if(!ren){cv.insertAdjacentHTML('beforeend','<p style="padding:12px">WebGL ishlamayapti: 3D ko\'rinish yo\'q, jadval va tahrir ishlaydi.</p>');return}
     ren.setPixelRatio(Math.min(devicePixelRatio||1,2));ren.setClearColor(0x14110d);ren.domElement.style.cssText='display:block;width:100%;height:100%';cv.appendChild(ren.domElement);
-    sc=new THREE.Scene();cam=new THREE.PerspectiveCamera(40,1,1,50000);sc.add(new THREE.AmbientLight(0xffffff,.7));var dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(600,1200,900);sc.add(dl);
+    sc=new THREE.Scene();cam=new THREE.PerspectiveCamera(40,1,1,50000);sc.add(new THREE.AmbientLight(0xffffff,.45));sc.add(new THREE.HemisphereLight(0xffffff,0x6a6258,.55));var dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(600,1200,900);sc.add(dl);var dl2=new THREE.DirectionalLight(0xfff4e6,.35);dl2.position.set(-900,700,-700);sc.add(dl2);
+    clipPl=new THREE.Plane(new THREE.Vector3(0,-1,0),1e9);ren.clippingPlanes=[clipPl];
     grp=new THREE.Group();wr=new THREE.Group();wr.add(grp);sc.add(wr);
     var bb=B.bbox(parts.filter(function(p){return p.contour&&p.contour.ok}));off=[-(bb.min[0]+bb.max[0])/2,-(bb.min[1]+bb.max[1])/2,-(bb.min[2]+bb.max[2])/2];grp.position.set(off[0],off[1],off[2]);
-    R=Math.max(bb.size[0],bb.size[1],bb.size[2])||1000;view('3d');
+    R=Math.max(bb.size[0],bb.size[1],bb.size[2])||1000;cH=[bb.min[1],bb.size[1]];view('3d');
+    var gs=Math.ceil(R*1.6/1000)*1000,gd=new THREE.GridHelper(gs,gs/500,0x4a4338,0x2a251e);gd.position.y=cH[0]+off[1]-3;sc.add(gd);
+    var sl=cv.querySelector('#b3_cl');if(sl)sl.oninput=function(){var f=+sl.value/100;clipPl.constant=f>=.995?1e9:(cH[0]+cH[1]*f+off[1])};
     if(THREE.OrbitControls){ctl=new THREE.OrbitControls(cam,ren.domElement);ctl.enableDamping=true;ctl.screenSpacePanning=true}
     ray=new THREE.Raycaster();var dn=null;
     ren.domElement.addEventListener('pointerdown',function(e){dn=[e.clientX,e.clientY]});
     ren.domElement.addEventListener('pointerup',function(e){if(!dn||Math.hypot(e.clientX-dn[0],e.clientY-dn[1])>5)return;dn=null;
       var rc=ren.domElement.getBoundingClientRect(),v=new THREE.Vector2((e.clientX-rc.left)/rc.width*2-1,-((e.clientY-rc.top)/rc.height*2-1));ray.setFromCamera(v,cam);
-      var hit=ray.intersectObjects(grp.children,false)[0];pick(hit?hit.object.userData.uid:null)});
+      var hs=ray.intersectObjects(grp.children,true),ho=null,i2,o2,ok2,q2;
+      for(i2=0;i2<hs.length&&!ho;i2++){o2=hs[i2].object;if(o2.isLineSegments||o2.isLine)continue;ok2=true;for(q2=o2;q2;q2=q2.parent)if(q2.visible===false){ok2=false;break}if(ok2)ho=o2}
+      var tg=ho;while(tg&&tg.userData.uid==null&&tg.userData.mid==null)tg=tg.parent;
+      if(tg&&tg.userData.mid!=null)pickM(tg.userData.mid);else pick(tg?tg.userData.uid:null)});
     rs=function(){var w=cv.clientWidth||300,h=cv.clientHeight||200;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};rs();window.addEventListener('resize',rs);
-    buildAll();(function loop(){raf=requestAnimationFrame(loop);if(ctl)ctl.update();ren.render(sc,cam)})()}
-  function view(v){if(!cam)return;var d=R*1.9,P={'3d':[R*1.1,R*.8,R*1.6],front:[0,0,d],side:[d,0,0],top:[0,d,.001]}[v];cam.position.set(P[0],P[1],P[2]);cam.lookAt(0,0,0);if(ctl){ctl.target.set(0,0,0);ctl.update()}}
-  cv.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){view(b.getAttribute('data-v'))}});
-  function pick(id){var prev=sel;sel=id;if(prev!=null&&byId(prev))build(byId(prev));if(id!=null)build(byId(id));render()}
+    buildAll();initMeshes();(function loop(){raf=requestAnimationFrame(loop);if(ctl)ctl.update();ren.render(sc,cam)})()}
+  function view(v){if(!cam)return;var d=R*1.9,P={'3d':[R*.12,R*1.0,R*.9],front:[0,0,d],side:[d,0,0],top:[0,d,.001]}[v];cam.position.set(P[0],P[1],P[2]);cam.lookAt(0,0,0);if(ctl){ctl.target.set(0,0,0);ctl.update()}}
+  cv.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){var v=b.getAttribute('data-v');if(v==='ceil'){ceilOff=!ceilOff;b.style.opacity=ceilOff?1:.5;applyCeil();return}view(v)}});
+  function pick(id){var prev=sel;if(selM!=null){hl(selM,false);selM=null}if(id!=null)tab='parts';sel=id;if(prev!=null&&byId(prev))build(byId(prev));if(id!=null)build(byId(id));render()}
   function num(el){var v=parseFloat(String(el.value).replace(',','.'));return v}
   function act(fn){var p=byId(sel);if(!p)return;snap();try{fn(p);build(p);render()}catch(e){undo.pop();toast(e.message);render()}}
   function render(){
     var P3=parts.filter(function(p){return p.contour&&p.contour.ok}),bb=P3.length?B.bbox(P3).size:[0,0,0],v=E.validate(parts,r.frame),p=byId(sel),h='';
-    h+="<div style='font-size:12px;color:#c9c0b0;line-height:1.5'>Bazis "+r.magic+" · v"+esc(r.docVersion)+" · "+parts.length+" ta detal · hajm "+bb.map(fx).join(' × ')+" mm"+(undo.length?" · <b style='color:#9ad'>tahrirlangan ("+undo.length+")</b>":"")+"</div>";
+    h+="<div style='font-size:12px;color:#c9c0b0;line-height:1.5'>Bazis "+r.magic+" · v"+esc(r.docVersion)+" · "+parts.length+" ta detal"+((r.meshes||[]).length?" + "+r.meshes.length+" ta 3D jihoz":"")+" · hajm "+bb.map(fx).join(' × ')+" mm"+(undo.length?" · <b style='color:#9ad'>tahrirlangan ("+undo.length+")</b>":"")+"</div>";
     if(v.errors.length)h+="<div style='font-size:12px;color:#ff8a8a'>❌ "+v.errors.map(esc).join('<br>❌ ')+"</div>";
     var w=r.warnings.concat(v.warnings);if(w.length)h+="<div style='font-size:12px;color:#f0b060'>⚠ "+w.map(esc).join('<br>⚠ ')+"</div>";
     h+="<div style='margin:6px 0'><button id='e_un' style='"+BS+"'>↶ Bekor qilish</button><button id='e_rs' style='"+BS+"'>Asl holat</button><button id='e_pr' style='"+BS+";background:#2a5a9a;color:#fff'>⚙ Ishlab chiqarish</button><button id='e_csv' style='"+BS+"'>CSV</button><button id='e_js' style='"+BS+"'>JSON</button></div>";
-    if(p){var c=E.center(p);
+    if(mobj.length)h+="<div style='display:flex;gap:6px;margin:4px 0 8px'>"+[['parts','Detallar ('+parts.length+')'],['objs','3D jihozlar ('+mobj.length+')']].map(function(t){return "<button class='tb' data-t='"+t[0]+"' style='"+BS+";flex:1;"+(tab===t[0]?"background:#c47a3a;color:#fff":"")+"'>"+t[1]+"</button>"}).join('')+"</div>";
+    var showP=!(tab==='objs'&&mobj.length);
+    if(!showP)h+=objsUI();else if(p){var c=E.center(p);
       h+="<div style='border:1px solid #38332b;border-radius:8px;padding:8px;margin-bottom:8px'><b>"+esc(p.name)+"</b> <span style='color:#9a9285'>"+esc(p.code)+"</span>"+
       "<div style='display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px'>"+
       "<label>Nomi<input id='f_nm' value='"+esc(p.name)+"' style='width:100%'></label><label>Material<input id='f_mt' value='"+esc(p.mat)+"' style='width:100%'></label>"+
@@ -8334,7 +8443,7 @@ function show(r,fname){
       "<div style='margin-top:4px'><button id='e_cp' style='"+BS+"'>⧉ Nusxalash</button><button id='e_dl' style='"+BS+";color:#ff8a8a'>🗑 O'chirish</button><button id='e_cl' style='"+BS+"'>Rangni asliga</button></div>"+
       "<div style='font-size:12px;color:#9a9285;margin-top:6px'>Markaz: "+c.map(fx).join(', ')+" · aylanish (kvaternion): "+p.quat.map(function(x){return (Math.round(x*1000)/1000)}).join(', ')+"<br>Teshik/prisadka: "+(p.hasParams?"detalda qo'shimcha parametrlar bor, lekin ular hali dekodlanmagan":"bu detalda teshik ma'lumoti yo'q")+(r.unknownOps?" (faylda umumiy 'Opers' bloklari bor, o'qilmagan)":"")+"</div></div>"}
     else h+="<div style='font-size:12px;color:#9a9285;margin:4px 0'>Detalni 3D da yoki ro'yxatda bosib tanlang.</div>";
-    h+="<table style='width:100%;border-collapse:collapse;font-size:12px'><tr style='color:#9a9285;text-align:left'><th>Kod</th><th>Nomi</th><th>L×E×Q</th><th>Material</th></tr>"+
+    if(showP)h+="<table style='width:100%;border-collapse:collapse;font-size:12px'><tr style='color:#9a9285;text-align:left'><th>Kod</th><th>Nomi</th><th>L×E×Q</th><th>Material</th></tr>"+
       parts.map(function(q){return "<tr data-u='"+q.uid+"' style='border-top:1px solid #38332b;cursor:pointer;"+(q.uid===sel?"background:#243a55":"")+"'><td>"+esc(q.code)+"</td><td>"+esc(q.name)+"</td><td>"+fx(q.L||0)+'×'+fx(q.Wd||0)+'×'+fx(q.thick)+"</td><td>"+esc(q.mat)+"</td></tr>"}).join('')+"</table>"+
       "<p style='font-size:11px;color:#9a9285;margin:8px 0 0'>Eksport .b3d yo'q (format yozilishi tasdiqlanmagan). DXF/XLSX/PDF/raskroy: «Ishlab chiqarish» tugmasi. Tahrirlar shu panelda; UstaCAD asosiy modeliga hali uzatilmagan.</p>";
     var st=pn.scrollTop;pn.innerHTML=h;pn.scrollTop=st;wire()}
@@ -8342,10 +8451,25 @@ function show(r,fname){
     var $q=function(s){return pn.querySelector(s)};
     pn.querySelectorAll('tr[data-u]').forEach(function(t){t.onclick=function(){pick(+t.getAttribute('data-u'))}});
     $q('#e_un').onclick=function(){if(!undo.length)return toast('Bekor qiladigan amal yo\'q');var s=undo.pop();parts=JSON.parse(s);if(byId(sel)==null)sel=null;buildAll();render()};
-    $q('#e_rs').onclick=function(){if(!undo.length&&JSON.stringify(parts)===orig)return;snap();parts=JSON.parse(orig);sel=null;buildAll();render()};
+    $q('#e_rs').onclick=function(){resetM();if(!undo.length&&JSON.stringify(parts)===orig)return render();snap();parts=JSON.parse(orig);sel=null;buildAll();render()};
     $q('#e_pr').onclick=function(){if(!window.B3DProdUI)return toast('Ishlab chiqarish moduli yuklanmagan');window.B3DProdUI.open(parts,fname,r)};
     $q('#e_csv').onclick=function(){save(fname.replace(/\.b3d$/i,'')+'-detallar.csv',csv(parts),'text/csv')};
     $q('#e_js').onclick=function(){save(fname.replace(/\.b3d$/i,'')+'-tahrirlangan.json',JSON.stringify({manba:fname,format:r.magic,versiya:r.docVersion,gabarit:r.frame,detallar:parts.map(function(p){return{kod:p.code,nomi:p.name,uzunlik:p.L,eni:p.Wd,qalinlik:p.thick,material:p.mat,rang:p.colorOverride!=null?hex(p.colorOverride):null,joy:p.pos,kvaternion:p.quat,kromka:p.edge||null,kontur:p.contour.ok?p.contour.seg:null}})},null,1),'application/json')};
+
+    pn.querySelectorAll('.tb').forEach(function(b){b.onclick=function(){tab=b.getAttribute('data-t');render()}});
+    pn.querySelectorAll('tr[data-m]').forEach(function(t){t.onclick=function(){pickM(+t.getAttribute('data-m'))}});
+    pn.querySelectorAll('.ob_e').forEach(function(t){t.onclick=function(e){e.stopPropagation();var i=+t.getAttribute('data-m');setVis(i,mobj[i].hidden);render()}});
+    var oq=$q('#o_q');if(oq)oq.onchange=function(){qo=this.value;render()};
+    var oc=$q('#o_csv');if(oc)oc.onclick=function(){var rows=[['Nomi','Uchburchak','Gabarit mm','Material','X','Y','Z']].concat(mobj.map(function(o){return [o.name,o.tris,o.sz.map(fx).join('x'),o.mats.join(' | '),fx(o.g.position.x),fx(o.g.position.y),fx(o.g.position.z)]}));
+      save(fname.replace(/\.b3d$/i,'')+'-jihozlar.csv','\ufeff'+rows.map(function(x){return x.map(function(c){c=String(c);return /[;"\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')}).join('\r\n'),'text/csv')};
+    if(selM!=null&&mobj[selM]&&tab==='objs'){var mi=selM;
+      $q('#o_hd').onclick=function(){setVis(mi,mobj[mi].hidden);render()};
+      $q('#o_iso').onclick=function(){mobj.forEach(function(_,i){setVis(i,i===mi)});render()};
+      $q('#o_all').onclick=function(){mobj.forEach(function(_,i){setVis(i,true)});render()};
+      $q('#o_fc').onclick=function(){focus3(mi)};
+      pn.querySelectorAll('.om').forEach(function(b){b.onclick=function(){var s=+$q('#o_st').value*+b.getAttribute('data-s'),k=['x','y','z'][+b.getAttribute('data-a')];mobj[mi].g.position[k]+=s;render()}});
+      $q('#o_cl').onchange=function(){setCol(mi,parseInt(this.value.slice(1),16));render()};
+      $q('#o_cr').onclick=function(){setCol(mi,null);render()}}
     if(!byId(sel))return;
     $q('#f_nm').onchange=function(){var v=this.value;act(function(p){p.name=v})};
     $q('#f_mt').onchange=function(){var v=this.value;act(function(p){p.mat=v})};
@@ -8684,12 +8808,13 @@ function loadOne(ent,all,res){
         var st=FR3D.matStyle(p.material),m=new T.Mesh(geo,new T.MeshStandardMaterial({color:st.color,roughness:st.rough,metalness:st.metal,side:T.DoubleSide}));m.name=p.name+' / '+p.material;gp.add(m)});
       return {obj:gp,unit:.001,zup:false,title:r.name}}
     if(k==='b3d'){var br=B3D.parse(new Uint8Array(ent.buf)),bp=br.parts.filter(function(p){return p.contour&&p.contour.ok&&p.thick>0});
-      if(!bp.length)throw new Error('B3D faylida detal topilmadi');
+      if(!bp.length&&!(br.meshes&&br.meshes.length))throw new Error('B3D faylida detal topilmadi');
       var bgp=new T.Group();
       bp.forEach(function(p){var mt=/метал|metal|сталь|steel|алюм|alum|хром|латун|нержав/i.test(p.mat||''),gl=/стекл|glass|зеркал/i.test(p.mat||''),
         col=p.color?(((p.color&255)<<16)|(((p.color>>8)&255)<<8)|((p.color>>16)&255)):(mt?0xb4b8bd:0xdcc7a0),   /* Bazis rangi BGR */
         m=new T.Mesh(b3dGeo(p),new T.MeshStandardMaterial({color:col,roughness:mt?.35:.7,metalness:mt?.6:0,transparent:gl,opacity:gl?.45:1,side:T.DoubleSide}));
         m.quaternion.set(p.quat[0],p.quat[1],p.quat[2],p.quat[3]);m.position.set(p.pos[0],p.pos[1],p.pos[2]);m.name=(p.name||p.code||'detal')+' / '+(p.mat||'');bgp.add(m)});
+      if(B3D.meshGroup&&br.meshes&&br.meshes.length)bgp.add(B3D.meshGroup(T,br));
       var bb=B3D.bbox(bp),fr=br.frame,zp=false;   /* Bazis: Y — yuqori (xona faylida tasdiqlandi) */
       if(fr&&fr.w>0){var er=function(a){return Math.abs(bb.size[0]-a[0])+Math.abs(bb.size[1]-a[1])+Math.abs(bb.size[2]-a[2])};zp=er([fr.w,fr.d,fr.h])<=er([fr.w,fr.h,fr.d])}
       if(br.parts.length>bp.length)setTimeout(function(){msg((br.parts.length-bp.length)+' ta aylana/egri detal o‘tkazib yuborildi')},1500);
