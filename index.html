@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="uz"><head>
+<!-- v3.14: Bazis 10.13 .b3d (yangi qiymat turlari 1/2/8), rang BGR, Y-yuqori. -->
 <!-- v3.13: B3D «Model» topilmasa muqobil bo'limlardan o'qiydi, xatoda fayl bo'limlarini ko'rsatadi. -->
 <!-- v3.12: .b3d (Bazis mahsuloti) ham «3D MODEL IMPORT» orqali sahnaga qo'shiladi (detallar kontur+qalinlik bo'yicha). -->
 <!-- v3.11: FR3D furnitura importida Bazisdagidek avto-joylanadi: QS variant (modul chuqurligiga mos), eni modul eniga, tortma ichiga. -->
@@ -7987,6 +7988,9 @@ function node(r,keys,depth){
   else if(t===5){r.need(8);n.v=r.v.getFloat64(r.p,true);r.p+=8}
   else if(t===6){var L=r.u32();if(L>1e6)throw new Error('satr juda uzun');r.need(L*2);var s='';for(var j=0;j<L;j++)s+=String.fromCharCode(r.v.getUint16(r.p+j*2,true));r.p+=L*2;n.v=s}
   else if(t===7){var B=r.u32();r.need(B);n.v=r.u.subarray(r.p,r.p+B);r.p+=B}
+  else if(t===8){n.v=''}   /* v3.14: Bazis 10.x — bo'sh satr */
+  else if(t===1){n.v=true}
+  else if(t===2){n.v=false}
   else throw new Error('noma\'lum qiymat turi '+t+' ("'+nm+'") @'+(r.p-1));
   return n}
 function get(n,k){if(!n||!n.c)return null;for(var i=0;i<n.c.length;i++)if(n.c[i].k===k)return n.c[i];return null}
@@ -8667,11 +8671,13 @@ function loadOne(ent,all,res){
     if(k==='b3d'){var br=B3D.parse(new Uint8Array(ent.buf)),bp=br.parts.filter(function(p){return p.contour&&p.contour.ok&&p.thick>0});
       if(!bp.length)throw new Error('B3D faylida detal topilmadi');
       var bgp=new T.Group();
-      bp.forEach(function(p){var mt=/метал|metal|сталь|steel|алюм|alum/i.test(p.mat||''),
-        m=new T.Mesh(b3dGeo(p),new T.MeshStandardMaterial({color:mt?0xb4b8bd:0xdcc7a0,roughness:mt?.4:.7,metalness:mt?.6:0,side:T.DoubleSide}));
+      bp.forEach(function(p){var mt=/метал|metal|сталь|steel|алюм|alum|хром|латун|нержав/i.test(p.mat||''),gl=/стекл|glass|зеркал/i.test(p.mat||''),
+        col=p.color?(((p.color&255)<<16)|(((p.color>>8)&255)<<8)|((p.color>>16)&255)):(mt?0xb4b8bd:0xdcc7a0),   /* Bazis rangi BGR */
+        m=new T.Mesh(b3dGeo(p),new T.MeshStandardMaterial({color:col,roughness:mt?.35:.7,metalness:mt?.6:0,transparent:gl,opacity:gl?.45:1,side:T.DoubleSide}));
         m.quaternion.set(p.quat[0],p.quat[1],p.quat[2],p.quat[3]);m.position.set(p.pos[0],p.pos[1],p.pos[2]);m.name=(p.name||p.code||'detal')+' / '+(p.mat||'');bgp.add(m)});
-      var bb=B3D.bbox(bp),fr=br.frame,zp=true;
+      var bb=B3D.bbox(bp),fr=br.frame,zp=false;   /* Bazis: Y — yuqori (xona faylida tasdiqlandi) */
       if(fr&&fr.w>0){var er=function(a){return Math.abs(bb.size[0]-a[0])+Math.abs(bb.size[1]-a[1])+Math.abs(bb.size[2]-a[2])};zp=er([fr.w,fr.d,fr.h])<=er([fr.w,fr.h,fr.d])}
+      if(br.parts.length>bp.length)setTimeout(function(){msg((br.parts.length-bp.length)+' ta aylana/egri detal o‘tkazib yuborildi')},1500);
       return {obj:bgp,unit:.001,zup:zp,title:br.name||br.furniture||ent.name.replace(/\.b3d$/i,'')}}
     if(k==='step'||k==='iges'||k==='brep')return LIB.step().then(function(){return occtimportjs({locateFile:function(f){return OCC+f}})}).then(function(occ){
       var rs=occ[k==='iges'?'ReadIgesFile':k==='brep'?'ReadBrepFile':'ReadStepFile'](new Uint8Array(ent.buf),null);if(!rs||!rs.success)throw new Error('CAD (STEP/IGES/BREP) faylini o\'qib bo\'lmadi');
