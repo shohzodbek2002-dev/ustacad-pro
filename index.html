@@ -1,5 +1,8 @@
 <!DOCTYPE html>
 <html lang="uz"><head>
+<!-- v3.12: .b3d (Bazis mahsuloti) ham «3D MODEL IMPORT» orqali sahnaga qo'shiladi (detallar kontur+qalinlik bo'yicha). -->
+<!-- v3.11: FR3D furnitura importida Bazisdagidek avto-joylanadi: QS variant (modul chuqurligiga mos), eni modul eniga, tortma ichiga. -->
+<!-- v3.10: Balandlik (Y) endi cho'zilmaydi (qismlar qattiq siljiydi); Z (uzunlik) QS variant bo'yicha (Bazis Tandem kabi). -->
 <!-- v3.9: Aqlli cho'zish (Bazis kabi: chetlari o'zgarmaydi) + FR3D/F3D import modul tanlangan bo'lsa avtomatik modulga joylanadi. -->
 <!-- v3.8 (2026-12-15): FR3D/F3D import — Model ichida bir nechta yuqori obyekt bo'lgan (parametrik moyka) fayllar «geometriya topilmadi» berardi; endi tayyor FurnList geometriyasi ishlatiladi.
  UstaCAD 9.5 PRO — QA tuzatishlari (2026-12-13):
@@ -8572,7 +8575,7 @@ var U=null,T=window.THREE;
 var CDN='https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/';
 var OCC='https://cdn.jsdelivr.net/npm/occt-import-js@0.0.23/dist/';
 var JSZ='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-var EXT={glb:'gltf',gltf:'gltf',obj:'obj',stl:'stl',fbx:'fbx',step:'step',stp:'step',iges:'iges',igs:'iges',brep:'brep',brp:'brep',fr3d:'fr3d',f3d:'fr3d',dae:'dae',ply:'ply','3ds':'tds','3mf':'tmf',amf:'amf',wrl:'wrl',vrml:'wrl'};
+var EXT={glb:'gltf',gltf:'gltf',obj:'obj',stl:'stl',fbx:'fbx',step:'step',stp:'step',iges:'iges',igs:'iges',brep:'brep',brp:'brep',fr3d:'fr3d',f3d:'fr3d',b3d:'b3d',dae:'dae',ply:'ply','3ds':'tds','3mf':'tmf',amf:'amf',wrl:'wrl',vrml:'wrl'};
 var models=[],sel=null,uid=0,helper=null,mode='h',G=null,TAP=null,panel=null,libs={},magnet=true,nstep=10,lock=false;
 function msg(t){try{if(typeof toast==='function')return toast(t)}catch(e){}console.log(t)}
 function esc(s){return String(s).replace(/[&<>"'`]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]})}
@@ -8621,6 +8624,20 @@ function collect(files){
 /* ---- yuklovchilar ---- */
 function mkMgr(res){var m=new T.LoadingManager();m.setURLModifier(function(u){if(/^(data|blob):/i.test(u))return u;var b=bname(decodeURIComponent(u.split(/[?#]/)[0])).toLowerCase();return res[b]||u});return m}
 function dec(buf){return new TextDecoder('utf-8').decode(buf)}
+/* v3.12: B3D detali -> 3D geometriya (yopiq kontur bo'lsa extrude, bo'lmasa chegara qutisi) */
+function b3dGeo(p){
+  var S=p.contour.seg,n=S.length,tol=.05,ok=n>=3,poly=[];
+  if(ok){var u={0:1},ex=[S[0][2],S[0][3]];poly=[[S[0][0],S[0][1]],ex];
+    for(var c=1;c<n&&ok;c++){var f=-1,rv=false;
+      for(var j=0;j<n;j++){if(u[j])continue;var s0=S[j];
+        if(Math.hypot(s0[0]-ex[0],s0[1]-ex[1])<tol){f=j;break}
+        if(Math.hypot(s0[2]-ex[0],s0[3]-ex[1])<tol){f=j;rv=true;break}}
+      if(f<0){ok=false;break}u[f]=1;var sg=S[f];ex=rv?[sg[0],sg[1]]:[sg[2],sg[3]];poly.push(ex)}
+    if(ok&&Math.hypot(ex[0]-poly[0][0],ex[1]-poly[0][1])>tol)ok=false;
+    if(ok){poly.pop();if(poly.length<3)ok=false}}
+  if(ok){try{return new T.ExtrudeGeometry(new T.Shape(poly.map(function(q){return new T.Vector2(q[0],q[1])})),{depth:p.thick,bevelEnabled:false})}catch(e){}}
+  var bg=new T.BoxGeometry(p.maxx-p.minx,p.maxy-p.miny,p.thick);bg.translate((p.minx+p.maxx)/2,(p.miny+p.maxy)/2,p.thick/2);return bg;
+}
 function loadOne(ent,all,res){
   var k=EXT[ext(ent.name)];
   return LIB[k]().then(function(){
@@ -8639,6 +8656,15 @@ function loadOne(ent,all,res){
       r.parts.forEach(function(p){var geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(p.pos,3));geo.setAttribute('normal',new T.BufferAttribute(p.nor,3));
         var st=FR3D.matStyle(p.material),m=new T.Mesh(geo,new T.MeshStandardMaterial({color:st.color,roughness:st.rough,metalness:st.metal,side:T.DoubleSide}));m.name=p.name+' / '+p.material;gp.add(m)});
       return {obj:gp,unit:.001,zup:false,title:r.name}}
+    if(k==='b3d'){var br=B3D.parse(new Uint8Array(ent.buf)),bp=br.parts.filter(function(p){return p.contour&&p.contour.ok&&p.thick>0});
+      if(!bp.length)throw new Error('B3D faylida detal topilmadi');
+      var bgp=new T.Group();
+      bp.forEach(function(p){var mt=/метал|metal|сталь|steel|алюм|alum/i.test(p.mat||''),
+        m=new T.Mesh(b3dGeo(p),new T.MeshStandardMaterial({color:mt?0xb4b8bd:0xdcc7a0,roughness:mt?.4:.7,metalness:mt?.6:0,side:T.DoubleSide}));
+        m.quaternion.set(p.quat[0],p.quat[1],p.quat[2],p.quat[3]);m.position.set(p.pos[0],p.pos[1],p.pos[2]);m.name=(p.name||p.code||'detal')+' / '+(p.mat||'');bgp.add(m)});
+      var bb=B3D.bbox(bp),fr=br.frame,zp=true;
+      if(fr&&fr.w>0){var er=function(a){return Math.abs(bb.size[0]-a[0])+Math.abs(bb.size[1]-a[1])+Math.abs(bb.size[2]-a[2])};zp=er([fr.w,fr.d,fr.h])<=er([fr.w,fr.h,fr.d])}
+      return {obj:bgp,unit:.001,zup:zp,title:br.name||br.furniture||ent.name.replace(/\.b3d$/i,'')}}
     if(k==='step'||k==='iges'||k==='brep')return LIB.step().then(function(){return occtimportjs({locateFile:function(f){return OCC+f}})}).then(function(occ){
       var rs=occ[k==='iges'?'ReadIgesFile':k==='brep'?'ReadBrepFile':'ReadStepFile'](new Uint8Array(ent.buf),null);if(!rs||!rs.success)throw new Error('CAD (STEP/IGES/BREP) faylini o\'qib bo\'lmadi');
       var gp=new T.Group();
@@ -8704,10 +8730,10 @@ function importFiles(files){
   collect(files).then(function(all){
     var res={},prim=[],seen={};
     all.forEach(function(e){res[bname(e.name).toLowerCase()]=URL.createObjectURL(new Blob([e.buf]));if(EXT[ext(e.name)]&&!seen[e.name]){seen[e.name]=1;prim.push(e)}});
-    if(!prim.length)throw new Error('Model fayli topilmadi (GLB, GLTF, OBJ, STL, FBX, STEP, IGES, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, FR3D/F3D (Bazis) yoki ZIP kerak). .b3d uchun «B3D import (Bazis)» tugmasidan foydalaning');
+    if(!prim.length)throw new Error('Model fayli topilmadi (GLB, GLTF, OBJ, STL, FBX, STEP, IGES, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, FR3D/F3D (Bazis) yoki ZIP kerak). B3D (Bazis)');
     if(prim.length>20)prim=prim.slice(0,20);
     var added=0,errs=[];
-    return prim.reduce(function(p,e){return p.then(function(){return loadOne(e,all,res).then(function(r){var AM=addModel(r,r.title||bname(e.name));added++;if(/^(fr3d|f3d)$/.test(ext(e.name))&&U.sel!=null){try{putInMod(AM,'')}catch(x){window.__lg&&__lg(x)}}}).catch(function(er){errs.push(bname(e.name)+': '+(er&&er.message||er))})})},Promise.resolve())
+    return prim.reduce(function(p,e){return p.then(function(){return loadOne(e,all,res).then(function(r){var AM=addModel(r,r.title||bname(e.name));added++;if(/^(fr3d|f3d|b3d)$/.test(ext(e.name))){if(/qs\s*[._-]?\s*\d{3}|tandem|тандем|ящик|короб/i.test((r.title||'')+' '+e.name))AM.qs=true;if(U.sel!=null&&(ext(e.name)!=='b3d'||AM.qs)){try{bazisFit(AM)}catch(x){window.__lg&&__lg(x)}}}}).catch(function(er){errs.push(bname(e.name)+': '+(er&&er.message||er))})})},Promise.resolve())
       .then(function(){setTimeout(function(){Object.keys(res).forEach(function(k){try{URL.revokeObjectURL(res[k])}catch(e){}})},60000);
         if(added)msg(added+' ta model qo\'shildi. Sudrab joylashtiring');
         if(errs.length)msg('Xato: '+errs.join(' | '));listRefresh()});
@@ -8871,16 +8897,23 @@ function smartDim(M,i,mm){
   function mp(c,a){var lo=bb.min[ks[a]],t=c-lo,e=E[a],n=M.sT[a];if(t<=e)return c;if(t>=L0[a]-e)return c+(n-L0[a]);return lo+e+(t-e)*(n-2*e)/(L0[a]-2*e)}
   /* v3.9: X va Z o'qida kichik qismlar (yo'naltirgich, plastik, vint) QATTIQ siljiydi, deformatsiya bo'lmaydi; faqat butun uzunlikdagi detal cho'ziladi */
   function mq(c,a,r){var k=ks[a],ln=r.mb.max[k]-r.mb.min[k];if(ln<=.7*L0[a])return (r.mb.min[k]+r.mb.max[k])/2>bb.min[k]+L0[a]/2?c+(M.sT[a]-L0[a]):c;return mp(c,a)}
+  /* v3.10: Y (balandlik) — hech bir detal cho'zilmaydi: yuqori qismdagilar qattiq ko'tariladi/tushadi, butun balandlikdagilar joyida qoladi (Bazisdagi kabi) */
+  function my(c,r){var ln=r.mb.max.y-r.mb.min.y;if(ln>=.7*L0[1])return c;return (r.mb.min.y+r.mb.max.y)/2>bb.min.y+L0[1]/2?c+(M.sT[1]-L0[1]):c}
   M.sg.forEach(function(r){
     var P0=r.g0.attributes.position,P1=r.o.geometry.attributes.position;
-    for(var k=0;k<P0.count;k++){v.fromBufferAttribute(P0,k).applyMatrix4(r.A);v.x=mq(v.x,0,r);v.y=mp(v.y,1);v.z=mq(v.z,2,r);v.applyMatrix4(r.Ai);P1.setXYZ(k,v.x,v.y,v.z)}
+    for(var k=0;k<P0.count;k++){v.fromBufferAttribute(P0,k).applyMatrix4(r.A);v.x=mq(v.x,0,r);v.y=my(v.y,r);v.z=mq(v.z,2,r);v.applyMatrix4(r.Ai);P1.setXYZ(k,v.x,v.y,v.z)}
     P1.needsUpdate=true;r.o.geometry.computeBoundingBox();r.o.geometry.computeBoundingSphere();
   });
   [0,1,2].forEach(function(a){var d=M.sT[a]-L0[a],k=ks[a];M.rawBox.max[k]=M.sRB.max[k]+d/(M.unit||1);if(a!==1)M.inner.position[k]=M.sIP[k]-d/2});
   h.updateMatrixWorld(true);return true;
 }
+/* v3.10: QS variantlar (Tandem kabi yo'naltirgich uzunligi qo'lda emas, variant bilan tanlanadi) */
+var QS_LIST=[270,300,350,400,450,500,550,600,650],QS_RX=/tandem|tandembox|\bqs\s*\d|blum|hettich|grass|yo.naltir|\brels\b|runner|guide|slide/i;
+function qsOn(M){return M.qs===undefined?QS_RX.test(M.name||''):!!M.qs}
+function qsSnap(mm){var b=QS_LIST[0];QS_LIST.forEach(function(q){if(Math.abs(q-mm)<Math.abs(b-mm))b=q});return b}
 function setDim(M,i,mm){
   var d=dimsMM(M);if(!(mm>=1)||mm>200000||!(d[i]>0))return;
+  if(i===2&&qsOn(M)){var q=qsSnap(mm);if(Math.abs(q-mm)>.01)msg('Uzunlik QS '+q+' variantiga moslandi');mm=q}
   if(M.smart!==false&&!lock){try{if(smartDim(M,i,mm))return}catch(e){window.__lg&&__lg(e);M.sg=null}}
   var f=mm/d[i],h=M.holder,ax=['x','y','z'][i];
   if(lock)h.scale.multiplyScalar(f);else h.scale[ax]*=f;
@@ -8993,6 +9026,16 @@ function putInDrawer(M){
   if(sel===M)drawCard();
   return true;
 }
+/* v3.11: Bazis kabi — QS variant modul chuqurligiga qarab tanlanadi, eni modul eniga tenglashadi, so'ng modul ichiga joylanadi */
+function bazisFit(M){
+  var mb=modBox();if(!mb)return putInMod(M,'');
+  var depth=(mb.max.z-mb.min.z)*1000,wid=(mb.max.x-mb.min.x)*1000,side=Math.abs(Math.sin(M.holder.rotation.y))>.7,aw=side?2:0,al=side?0:2,info='';
+  if(qsOn(M)){var ok=QS_LIST.filter(function(q){return q<=depth-20}),q=ok.length?ok[ok.length-1]:QS_LIST[0];setDim(M,al,q);info='QS '+q}
+  setDim(M,aw,wid>400?wid-36:wid);
+  putInMod(M,'');
+  msg('Furnitura joylandi'+(info?': '+info:'')+'. QS variantni kartadan almashtiring, so‘ng «Tortma ichiga (avto)» ni bosing');
+  return true;
+}
 function putInMod(M,fit){
   var mb=modBox();if(!mb){msg('Loyihada modul yo‘q. Avval modul (tumba/shkaf) qo‘shing, keyin «Modulga joylash» ni bosing');return false}
   if(fit.indexOf('w')>=0)setDim(M,Math.abs(Math.sin(M.holder.rotation.y))>.7?2:0,(mb.max.x-mb.min.x)*1000);
@@ -9058,7 +9101,8 @@ function drawCard(){
   +sec('O‘lcham (mm): eni kichrayadi / uzayadi')
   +'<div style="'+g3+'">'+f('m3_dw','Eni (X)',d[0])+f('m3_dh','Balandlik (Y)',d[1])+f('m3_dd','Chuqurlik (Z)',d[2])+'</div>'
   +'<div style="margin-top:4px;display:flex;align-items:center;flex-wrap:wrap">'+b('n:w:-1','◀ Eni −')+b('n:w:1','Eni + ▶')+'<span style="font-size:12px;opacity:.8;margin:0 4px">qadam</span><select id="m3_st" style="padding:7px;border-radius:8px;border:1px solid #4a3f31;background:#14110d;color:#efe9df;font:inherit">'+[1,10,50,100].map(function(v){return '<option'+(v===nstep?' selected':'')+'>'+v+'</option>'}).join('')+'</select><span style="font-size:12px;opacity:.8;margin-left:4px">mm</span></div>'
-  +'<div>'+b('smart',M.smart===false?'↔ Oddiy cho‘zish':'✅ Aqlli cho‘zish (Bazis)',M.smart===false?'':GN)+b('lock',lock?'🔗 Nisbat saqlanadi':'⛓ Alohida o‘zgaradi',lock?ON:'')+'</div>'
+  +'<div>'+b('smart',M.smart===false?'↔ Oddiy cho‘zish':'✅ Aqlli cho‘zish (Bazis)',M.smart===false?'':GN)+b('lock',lock?'🔗 Nisbat saqlanadi':'⛓ Alohida o‘zgaradi',lock?ON:'')+b('qs',qsOn(M)?'📏 QS variant: yoqilgan':'📏 QS variant: o‘chiq',qsOn(M)?GN:'')+'</div>'
+  +(qsOn(M)?'<div style="margin-top:6px;font-size:12px">Uzunlik varianti (QS): <select id="m3_qs" style="padding:7px;border-radius:8px;border:1px solid #4a3f31;background:#14110d;color:#efe9df;font:inherit">'+(QS_LIST.indexOf(Math.round(d[2]))<0?'<option value="" selected>hozirgi '+Math.round(d[2])+'</option>':'')+QS_LIST.map(function(q){return '<option value="'+q+'"'+(Math.round(d[2])===q?' selected':'')+'>QS '+q+'</option>'}).join('')+'</select></div>':'')
   +sec('Tanlangan modulga')
   +(M.att?'<div style="margin-bottom:4px"><span style="font-size:13px;color:#7fd28f">🔒 Tortmaga mahkamlangan — modul/tortma bilan birga yuradi</span> '+b('detach','🔓 Ajratish')+(M.attInfo?'<div style=\"font-size:11px;opacity:.75;margin-top:3px\">'+esc(M.attInfo)+'</div>':'')+'</div>':'')
   +'<div>'+b('putdr','▣ Tortma ichiga (avto)',GN)+b('put','▣ Modulga joylash')+b('fitw','↔ Modul eniga')+b('fith','↕ Modul bo‘yiga')+'</div>'
@@ -9088,6 +9132,7 @@ function cardClick(e){
   if(a==='rl'){h.rotation.y+=Math.PI/2;return chg()}
   if(a==='rr'){h.rotation.y-=Math.PI/2;return chg()}
   if(a==='smart'){M.smart=(M.smart===false);return drawPanel()}
+  if(a==='qs'){M.qs=!qsOn(M);return drawPanel()}
   if(a==='detach'){M.att=null;drawCard();msg('Ajratildi');return}
   if(a==='putdr'){putInDrawer(M);return}
   if(a==='put'){putInMod(M,'');return}
@@ -9104,8 +9149,9 @@ function cardClick(e){
 function cardChange(e){
   var t=e.target;if(!sel||!t.id)return;
   if(t.id==='m3_st'){nstep=+t.value||10;return}
+  if(t.id==='m3_qs'){var qv=parseFloat(t.value);if(qv>0){setDim(sel,2,qv);chg();drawCard()}return}
   var M=sel,h=M.holder,v=parseFloat(String(t.value).replace(',','.'));if(isNaN(v))return;
-  if(t.id==='m3_dw')setDim(M,0,v);else if(t.id==='m3_dh')setDim(M,1,v);else if(t.id==='m3_dd')setDim(M,2,v);
+  if(t.id==='m3_dw')setDim(M,0,v);else if(t.id==='m3_dh')setDim(M,1,v);else if(t.id==='m3_dd'){setDim(M,2,v);if(qsOn(M)){chg();return drawCard()}}
   else if(t.id==='m3_x0')h.position.x=v/1000;else if(t.id==='m3_y0')h.position.y=v/1000;else if(t.id==='m3_z0')h.position.z=v/1000;
   else if(t.id==='m3_ry')h.rotation.y=v*Math.PI/180;else return;
   chg();
