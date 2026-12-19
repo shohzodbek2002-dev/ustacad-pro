@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="uz"><head>
+<!-- v4.2.1 QA: FR3D/F3D importda modul tanlanmagan bo‘lsa ham eng yaqin modul aniqlanib, avtomatik joylashtirishga ruxsat berildi. -->
+<!-- v4.2: «Tortma ichiga (avto)» endi QS yo'naltirgichni modul eniga moslaydi (avval markazda 220 mm qolardi). -->
 <!-- v4.1: Parametrik 3D furnitura paneli (8 tur), M3D.addModel ochildi. -->
 <!-- v4.0.1: 3D import: DXF (LINE/LWPOLYLINE+bulge/POLYLINE/CIRCLE/ARC) qo'shildi; holat paneli tekshiruvlari tuzatildi. -->
 <!-- v4.0 PRO: Holat paneli (jonli tekshiruv, TESTED/PARTIAL/UNTESTED). v3.19 funksiyalari o'zgarmagan. -->
@@ -8926,7 +8928,7 @@ function importFiles(files){
     if(!prim.length)throw new Error('Model fayli topilmadi (GLB, GLTF, OBJ, STL, FBX, STEP, IGES, DXF, BREP, DAE, PLY, 3DS, 3MF, AMF, WRL, FR3D/F3D (Bazis) yoki ZIP kerak). B3D (Bazis)');
     if(prim.length>20)prim=prim.slice(0,20);
     var added=0,errs=[];
-    return prim.reduce(function(p,e){return p.then(function(){return loadOne(e,all,res).then(function(r){var AM=addModel(r,r.title||bname(e.name));added++;if(/^(fr3d|f3d|b3d)$/.test(ext(e.name))){if(/qs\s*[._-]?\s*\d{3}|tandem|тандем|ящик|короб/i.test((r.title||'')+' '+e.name))AM.qs=true;if(U.sel!=null&&(ext(e.name)!=='b3d'||AM.qs)){try{bazisFit(AM)}catch(x){window.__lg&&__lg(x)}}}}).catch(function(er){errs.push(bname(e.name)+': '+(er&&er.message||er))})})},Promise.resolve())
+    return prim.reduce(function(p,e){return p.then(function(){return loadOne(e,all,res).then(function(r){var AM=addModel(r,r.title||bname(e.name));added++;if(/^(fr3d|f3d|b3d)$/.test(ext(e.name))){if(/qs\s*[._-]?\s*\d{3}|tandem|тандем|ящик|короб/i.test((r.title||'')+' '+e.name))AM.qs=true;if((ext(e.name)!=='b3d'||AM.qs)&&modBox()){try{bazisFit(AM)}catch(x){window.__lg&&__lg(x)}}}}).catch(function(er){errs.push(bname(e.name)+': '+(er&&er.message||er))})})},Promise.resolve())
       .then(function(){setTimeout(function(){Object.keys(res).forEach(function(k){try{URL.revokeObjectURL(res[k])}catch(e){}})},60000);
         if(added)msg(added+' ta model qo\'shildi. Sudrab joylashtiring');
         if(errs.length)msg('Xato: '+errs.join(' | '));listRefresh()});
@@ -9183,6 +9185,11 @@ function putInDrawer(M){
   h.rotation.y=gyaw;h.updateMatrixWorld(true);
   var bl=lbox(h,g),sz=bl.getSize(new T.Vector3());
   if(sz.x>sz.z*1.05){h.rotation.y=gyaw+Math.PI/2;h.updateMatrixWorld(true);bl=lbox(h,g);sz=bl.getSize(new T.Vector3())}   /* uzun tomoni modul chuqurligi bo'ylab */
+  /* v4.2: yo'naltirgich juftligi (QS) modul eniga moslanadi: rels modul yon devorlariga o'tiradi, markazda qolib ketmaydi. Uzunligi chuqurlikdan oshsa — QS variantga qisqartiriladi */
+  try{if(qsOn(M)){var mw0=lbox(g,g),wmm=(mw0.max.x-mw0.min.x)*1000,dmm=(mw0.max.z-mw0.min.z)*1000,sd0=Math.abs(Math.sin(h.rotation.y-gyaw))>.7,wi=sd0?2:0,li=sd0?0:2;
+    setDim(M,wi,wmm>400?wmm-36:wmm);
+    if(dimsMM(M)[li]>dmm-20){var okq=QS_LIST.filter(function(q){return q<=dmm-20});if(okq.length)setDim(M,li,okq[okq.length-1])}
+    h.updateMatrixWorld(true);bl=lbox(h,g);sz=bl.getSize(new T.Vector3())}}catch(e){window.__lg&&__lg(e)}
   var fr=frontsOf(g),mbl=lbox(g,g),info='',yBot,zFront;
   if(fr.length){
     M._dr=((M._dr==null?-1:M._dr)+1)%fr.length;
