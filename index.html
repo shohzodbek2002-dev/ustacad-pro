@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="uz"><head>
+<!-- v4.6: Simmetrik nusxa (UstaMirror), M3D.clone ochildi. -->
 <!-- v4.5: Teleskopik yo'naltirgich: Outer (qo'zg'almas) / Middle (yarim yo'l) / Inner (to'liq yo'l). DRAFT. -->
 <!-- v4.4: Furnitura adapterlari (UstaFurnAdapt): petlya, yo'naltirgich, gazlift, pantograf, savat; modul turini tekshiradi. DRAFT. -->
 <!-- v4.3: «Umumiy» o'lcham — faqat korpus (furnitura va import hisobga olinmaydi, ochiq tortma qirqiladi). -->
@@ -9072,6 +9073,7 @@ function runAnim(){
 }
 function movCount(M){return M.clips&&M.clips.length?M.clips.length:ensureMov(M).length}
 function toggleOpen(M){
+  if(window.TELE_toggle&&(M.tele||!movCount(M))){if(TELE_toggle(M)){try{drawPanel()}catch(e){}return}}
   if(!movCount(M)){msg('Bu modelda ochiladigan qism topilmadi (nomida eshik/tortma/door/drawer bo\'lgan qism yoki animatsiya kerak)');return}
   M.opened=!M.opened;
   if(M.clips&&M.clips.length){
@@ -9430,7 +9432,7 @@ function init(){
   function hasFiles(e){return e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],'Files')>=0}
   ['dragenter','dragover'].forEach(function(n){vpEl.addEventListener(n,function(e){if(hasFiles(e)){e.preventDefault();try{e.dataTransfer.dropEffect='copy'}catch(x){}}})});
   vpEl.addEventListener('drop',function(e){var fl=e.dataTransfer&&e.dataTransfer.files;if(fl&&fl.length){e.preventDefault();importFiles(fl)}});
-  window.M3D={get selected(){return sel},addModel:addModel,importFiles:importFiles,models:function(){return models},select:select};
+  window.M3D={get selected(){return sel},clone:clone,addModel:addModel,importFiles:importFiles,models:function(){return models},select:select};
 }
 var tries=0;(function boot(){init();var ok=U&&buildUI();if(!ok&&++tries<40)setTimeout(boot,500)})();
 })();
@@ -10876,8 +10878,8 @@ return{comps:comps,classify:classify}})();
 (function(){
 var T=window.THREE,cur=null;
 function toast(m){try{__pro.toast(m)}catch(e){alert(m)}}
-function split(){
-  var M=window.M3D&&M3D.selected;if(!M)throw new Error('Avval yo‘naltirgich modelini 3D da tanlang (import qilingan model)');
+function split(M0){
+  var M=M0||(window.M3D&&M3D.selected);if(!M)throw new Error('Avval yo‘naltirgich modelini 3D da tanlang (import qilingan model)');
   if(M.tele)throw new Error('Bu model allaqachon ajratilgan');
   var ms=[];M.raw.traverse(function(o){if(o.isMesh&&o.geometry&&o.geometry.attributes.position&&o.visible)ms.push(o)});
   if(ms.length<3)throw new Error('Model bu operatsiya uchun juda sodda ('+ms.length+' ta meshdan iborat)');
@@ -10906,11 +10908,12 @@ function split(){
   M.tele={mid:pv.map(function(p){return p.mid}),inn:pv.map(function(p){return p.inn}),mpu:mpu,L:Lmm,t:0};
   return M}
 function setT(M,t){var k=M.tele;if(!k)return;k.t=t;var sg=document.getElementById('tl_rev')&&document.getElementById('tl_rev').checked?-1:1,
-  T0=+document.getElementById('tl_trv').value||k.L*.9,u=sg*t*T0/k.mpu;
+  T0=+(document.getElementById('tl_trv')||{}).value||k.L*.9,u=sg*t*T0/k.mpu;
   k.inn.forEach(function(g){g.position.z=u});k.mid.forEach(function(g){g.position.z=u/2});
   M.holder.updateMatrixWorld(true);window.__wake&&__wake()}
 function anim(M){var k=M.tele,to=k.t<.5?1:0,from=k.t,t0=performance.now();
-  (function st(n){var p=Math.min(1,(n-t0)/800),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;setT(M,from+(to-from)*e);document.getElementById('tl_r').value=Math.round(k.t*100);if(p<1)requestAnimationFrame(st)})(t0)}
+  (function st(n){var p=Math.min(1,(n-t0)/800),e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;setT(M,from+(to-from)*e);var rr=document.getElementById('tl_r');if(rr)rr.value=Math.round(k.t*100);if(p<1)requestAnimationFrame(st)})(t0)}
+window.TELE_toggle=function(M){try{if(!M.tele){if(!/QS|\u043d\u0430\u043f\u0440\u0430\u0432|\u043a\u043e\u0440\u043e\u0431|rels|slide|yo.naltirgich/i.test(M.name||''))return false;split(M)}M.opened=!(M.tele.t>.5);anim(M);return true}catch(e){return false}};
 function ui(){var a=document.getElementById('fz_add');if(!a)return false;if(document.getElementById('tl_go'))return true;
   var d=document.createElement('div');
   d.innerHTML='<p style="font-size:12px;color:var(--mt);margin:8px 0 4px"><b>Teleskopik yo‘naltirgich</b> (QS): modelni tanlang → ajrating. Tashqi — qo‘zg‘almas, o‘rta — yarim yo‘l, ichki — to‘liq yo‘l.</p><div class="row"><button id="tl_go" style="min-height:48px">Profillarga ajratish</button><button id="tl_oc" style="min-height:48px">Ochish / Yopish</button></div><label>Ochilish: <input id="tl_r" type="range" min="0" max="100" value="0" style="width:100%"></label><div class="g"><label>Chiqish yo‘li (mm)<input id="tl_trv" type="number" inputmode="decimal" placeholder="avto"></label><label><input id="tl_rev" type="checkbox"> Yo‘nalishni teskari</label></div>';
@@ -10920,6 +10923,33 @@ function ui(){var a=document.getElementById('fz_add');if(!a)return false;if(docu
   document.getElementById('tl_r').oninput=function(){var M=M3D.selected;if(!M||!M.tele)return toast('Avval «Profillarga ajratish»');setT(M,this.value/100)};
   return true}
 var n=0,iv=setInterval(function(){try{if(ui()||++n>140)clearInterval(iv)}catch(e){clearInterval(iv)}},600);
+})();
+</script>
+<script>
+/* v4.6: Chap-o'ng simmetrik nusxa: tanlangan modelning nusxasi tanlangan modul markazi bo'yicha akslantiriladi */
+(function(){
+var T=window.THREE;
+function toast(m){try{__pro.toast(m)}catch(e){alert(m)}}
+window.UstaMirror=function(){try{
+  var M=M3D.selected,U=window.__UC3;if(!M)throw new Error('Avval 3D da modelni tanlang');
+  if(!U||U.sel==null)throw new Error('Simmetriya tekisligi uchun modulni ham tanlang (modul markazi olinadi)');
+  var g=null;U.root.traverse(function(c){if(!g&&c.userData&&c.userData.id===U.sel)g=c});
+  if(!g)throw new Error('Tanlangan modul topilmadi');
+  var gb=new T.Box3();(function w(o){if(o.userData&&(o.userData.fit||o.userData.m3))return;if(o.isMesh){var b=new T.Box3().setFromObject(o);if(!b.isEmpty())gb.union(b)}o.children.forEach(w)})(g);
+  if(gb.isEmpty())throw new Error('Modul o‘lchami aniqlanmadi');
+  var cx=(gb.min.x+gb.max.x)/2;
+  M.holder.updateMatrixWorld(true);var c0=new T.Box3().setFromObject(M.holder).getCenter(new T.Vector3());
+  var C=M3D.clone(M),h=C.holder;h.position.copy(M.holder.position);
+  h.scale.x*=-1;h.updateMatrixWorld(true);
+  var c1=new T.Box3().setFromObject(h).getCenter(new T.Vector3());
+  h.position.x+=(2*cx-c0.x)-c1.x;h.updateMatrixWorld(true);
+  C.name=M.name+' (simmetrik)';window.__wake&&__wake();
+  var d=Math.abs(2*cx-c0.x-c0.x)*1000;
+  toast(d<1?'Model modul markazida turibdi — nusxa ustma-ust tushdi':'Simmetrik nusxa yaratildi (modul markazi bo‘yicha)')}catch(e){toast('Xato: '+e.message)}};
+function ui(){var a=document.getElementById('tl_go');if(!a)return false;if(document.getElementById('mr_go'))return true;
+  var d=document.createElement('div');d.className='row';d.innerHTML='<button id="mr_go" style="min-height:48px">⇋ Simmetrik nusxa</button>';
+  a.parentNode.parentNode.appendChild(d);document.getElementById('mr_go').onclick=UstaMirror;return true}
+var n=0,iv=setInterval(function(){try{if(ui()||++n>160)clearInterval(iv)}catch(e){clearInterval(iv)}},700);
 })();
 </script>
 </body></html>
