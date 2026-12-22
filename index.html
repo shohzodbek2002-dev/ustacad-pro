@@ -10953,3 +10953,169 @@ var n=0,iv=setInterval(function(){try{if(ui()||++n>160)clearInterval(iv)}catch(e
 })();
 </script>
 </body></html>
+<!-- ========================================== -->
+<!-- USTACAD 3D IMPORT (BAZIS USLUBIDA) - START -->
+<!-- ========================================== -->
+<script type="module">
+import { GLTFLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/DRACOLoader.js';
+
+// 1. GLTF va DRACO yuklagichlarini sozlash
+const gltfLoader = new GLTFLoader();
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
+gltfLoader.setDRACOLoader(dracoLoader);
+
+// 2. "Eksport va import" bo'limiga tugmani avtomatik qo'shish
+function injectImportButton() {
+    // Tugma uchun HTML
+    const btnHTML = `
+    <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+        <button id="btn_import_3d" style="background:#4facfe; color:#fff; border:none; padding:10px; border-radius:8px; font-weight:600; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px;">
+            📥 3D Import (GLB/GLTF)
+        </button>
+        <input type="file" id="input_import_3d" accept=".glb,.gltf" style="display:none">
+        <small style="color:var(--mt); font-size:11px;">Bazis uslubida: model modul sifatida qo'shiladi</small>
+    </div>`;
+    
+    // "JSON import" yozuvi bor joyni topib, uning yoniga qo'shish
+    const allText = document.body.innerHTML;
+    if (allText.includes('JSON import') && !document.getElementById('btn_import_3d')) {
+        // Oddiy qidiruv orqali joylashuvni topamiz
+        const elements = document.querySelectorAll('button, div, span');
+        let targetParent = null;
+        elements.forEach(el => {
+            if (el.textContent.includes('JSON import') && el.offsetParent !== null) {
+                targetParent = el.parentElement;
+            }
+        });
+        
+        if (targetParent) {
+            const div = document.createElement('div');
+            div.innerHTML = btnHTML;
+            targetParent.appendChild(div.firstElementChild);
+            console.log('✅ 3D Import tugmasi muvaffaqiyatli qo\'shildi');
+        } else {
+            // Agar topilmasa, body oxiriga qo'shamiz
+            const div = document.createElement('div');
+            div.innerHTML = btnHTML;
+            div.style.position = 'fixed'; div.style.bottom = '20px'; div.style.right = '20px'; div.style.zIndex = '9999';
+            document.body.appendChild(div.firstElementChild);
+        }
+    }
+}
+injectImportButton();
+
+// 3. Asosiy Import Funksiyasi (Bazis kabi ishlashi uchun)
+document.addEventListener('change', function(e) {
+    if (e.target && e.target.id === 'input_import_3d') {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        if (!window.THREE || !window.scene) {
+            alert('❌ 3D sahna hali yuklanmadi. Sahifa to\'liq ochilishini kuting.');
+            return;
+        }
+
+        console.log('📥 Import boshlandi:', file.name);
+        const originalScale = window.scene.scale ? window.scene.scale.clone() : null;
+
+        gltfLoader.parse(file, '', function(gltf) {
+            const model = gltf.scene;
+            
+            // 1. O'lchamlarni hisoblash (GLB odatda metrda, UstaCAD mm da ishlaydi)
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+            
+            // Masshtabni mm ga o'tkazish (1 metr = 1000 mm)
+            // Agar model juda kichik bo'lsa (masalan, 0.5 metr), uni 500 mm qilamiz
+            const scaleToMM = 1000; 
+            model.scale.setScalar(scaleToMM);
+            
+            // Yangi o'lchamlar (mm da)
+            const wMM = Math.round(size.x * scaleToMM);
+            const hMM = Math.round(size.y * scaleToMM);
+            const dMM = Math.round(size.z * scaleToMM);
+
+            // 2. Markazga va pol ustiga joylashtirish
+            model.position.sub(center.multiplyScalar(scaleToMM));
+            model.position.y += (size.y * scaleToMM) / 2; // Pol ustiga
+
+            // 3. Material va soyalarni to'g'rilash (Bazis kabi)
+            const materials = {};
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    child.castShadow = true;
+                    child.receiveShadow = true;
+                    if (child.material) {
+                        child.material.side = THREE.DoubleSide;
+                        child.material.needsUpdate = true;
+                        const matName = child.material.name || 'Mat_' + Math.floor(Math.random()*1000);
+                        materials[matName] = {
+                            color: child.material.color ? '#' + child.material.color.getHexString() : '#ffffff',
+                            roughness: child.material.roughness || 0.5,
+                            metalness: child.material.metalness || 0
+                        };
+                    }
+                }
+            });
+
+            // 4. Modelni "Modul" sifatida ro'yxatga olish (UstaCAD ichki tizimi uchun)
+            const moduleId = 'imp_' + Date.now();
+            const moduleName = file.name.replace(/\.(glb|gltf)$/i, '').slice(0, 30);
+            
+            // Agar UstaCAD ning ichki mods massivi mavjud bo'lsa, qo'shamiz
+            if (window.mods && Array.isArray(window.mods)) {
+                window.mods.push({
+                    id: moduleId,
+                    name: moduleName,
+                    w: wMM, h: hMM, d: dMM,
+                    x: 0, y: 0, z: 0,
+                    type: 'imported_3d',
+                    materials: materials,
+                    mesh: model,
+                    imported: true
+                });
+                // Daraxtni yangilash (agar funksiya mavjud bo'lsa)
+                if (typeof window.updateTree === 'function') window.updateTree();
+                if (typeof window.render === 'function') window.render();
+            }
+
+            // 5. Sahna qo'shish
+            window.scene.add(model);
+            window.lastImportedModel = model; // Keyinroq o'chirish uchun
+
+            // 6. Kamerani modelga yo'naltirish
+            if (window.camera && window.controls) {
+                const maxDim = Math.max(wMM, hMM, dMM) / 1000;
+                const dist = maxDim * 2.5;
+                window.camera.position.set(dist, dist * 0.8, dist);
+                window.controls.target.set(0, (hMM / 1000) / 2, 0);
+                window.controls.update();
+            }
+
+            // 7. Muvaffaqiyat xabari
+            alert(`✅ "${moduleName}" Bazis uslubida import qilindi!\n\n📏 O'lchamlari:\n• Eni: ${wMM} mm\n• Balandligi: ${hMM} mm\n• Chuqurligi: ${dMM} mm\n\n🎨 Materiallar: ${Object.keys(materials).length} ta\n\nEndi uni sahna da surishingiz va boshqa modullar bilan birga ishlatishingiz mumkin.`);
+            console.log('✅ Import tugadi:', moduleName, {w: wMM, h: hMM, d: dMM});
+
+        }, function(error) {
+            console.error('❌ Import xatosi:', error);
+            alert('❌ GLB/GLTF faylni o\'qishda xatolik:\n' + (error.message || 'Noma\'lum xato'));
+        });
+        
+        // Inputni tozalash
+        e.target.value = '';
+    }
+});
+
+// Tugma bosilganda fayl tanlash oynasini ochish
+document.addEventListener('click', function(e) {
+    if (e.target && e.target.id === 'btn_import_3d') {
+        document.getElementById('input_import_3d').click();
+    }
+});
+</script>
+<!-- ========================================== -->
+<!-- USTACAD 3D IMPORT (BAZIS USLUBIDA) - END   -->
+<!-- ========================================== -->
