@@ -36,6 +36,7 @@
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>UstaCAD 9.5 PRO — Mebel konstruktori</title>
+<meta name="claude:search" content="UstaCAD, a furniture and cabinet design tool in Uzbek. People build modules, view them in 3D, import 3D models, list parts and prepare cutting and CNC output. A CAD app similar in purpose to Bazis-Mebelshchik.">
 <meta name="theme-color" content="#b4682a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="UstaCAD"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="description" content="Mebel modullarini 3D loyihalash, hisob-kitob, raskroy va eksport">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%23b4682a%27/%3E%3Ctext x=%2750%27 y=%2772%27 font-size=%2765%27 text-anchor=%27middle%27 fill=%27white%27 font-family=%27sans-serif%27 font-weight=%27800%27%3EU%3C/text%3E%3C/svg%3E">
 <script>/* UstaCAD 9.5: 3D tutqichlar uchun erta ulangan hodisa ushlagichi (boshqa ushlagichlardan oldin ishlashi shart) */
@@ -3833,11 +3834,14 @@ $('#x_csv').onclick=function(){if(!need())return;var q=function(v){return '"'+St
 $('#x_xlsx').onclick=function(){if(!window.XLSX){toast('Excel kutubxonasi yuklanmadi');return}if(!need())return;var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(table()),'Detallar');dl('ustacad-detallar.xlsx',new Blob([XLSX.write(wb,{bookType:'xlsx',type:'array'})]))};
 $('#x_png').onclick=function(){renderer.render(scene,cam);renderer.domElement.toBlob(function(b){if(b)dl('ustacad-loyiha.png',b);else toast('Rasm yaratilmadi')},'image/png')};
 $('#x_glb').onclick=function(){if(!THREE.GLTFExporter){toast('GLB kutubxonasi yuklanmadi');return}if(!need())return;new THREE.GLTFExporter().parse(root,function(r){dl('ustacad-model.glb',new Blob([r],{type:'model/gltf-binary'}))},{binary:true})};
-$('#x_json').onclick=function(){dl('ustacad-loyiha.json',JSON.stringify({app:'UstaCAD',version:1,mods:S.mods,price:S.price,cut:S.cut,custom:S.custom,set:S.set},null,1),'application/json')};
+window.__rebuild=function(){all()};
+$('#x_json').onclick=function(){var j={app:'UstaCAD',version:1,mods:S.mods,price:S.price,cut:S.cut,custom:S.custom,set:S.set};try{if(window.UC_SAVE&&window.M3D)Object.assign(j,UC_SAVE.exportAll(S.mods))}catch(e){toast('3D modellar faylga yozilmadi: '+e.message);return}dl('ustacad-loyiha.json',JSON.stringify(j),'application/json')};
 $('#x_imp').onclick=function(){$('#x_file').click()};
 $('#x_file').onchange=function(e){
  var f=e.target.files[0];e.target.value='';if(!f)return;var r=new FileReader();
- r.onload=function(){try{var cnt=applyProject(JSON.parse(r.result));toast('Import bajarildi: '+cnt+' modul')}catch(err){toast('Import xatosi: '+err.message)}};
+ r.onload=function(){try{var j=JSON.parse(r.result),has=Array.isArray(j.imports),set=j.set;if(has)delete j.set;var cnt=applyProject(j);toast('Import bajarildi: '+cnt+' modul');
+  if(has&&window.UC_SAVE){if(set&&typeof set==='object'){S.set=Object.assign({},S.set,set);commit()}UC_SAVE.replaceAll(j).then(function(){location.reload()}).catch(function(e){toast('3D modellar yuklanmadi: '+e.message)})}
+ }catch(err){toast('Import xatosi: '+err.message)}};
  r.onerror=function(){toast('Faylni o‘qib bo‘lmadi')};r.readAsText(f)
 };
 /* ---- Shablonlar, DXF, sex Excel ---- */
@@ -5160,7 +5164,7 @@ function applyProject(j){
 var cloud={db:null,uid:null,last:''};
 var AU={ready:false,t:null,edited:false,warned:false};
 document.addEventListener('pointerdown',function(){AU.edited=true},{once:true,capture:true});
-function autoPath(){return 'data/users/'+cloud.uid+'/auto/current'}
+function autoPath(){return 'data/users/'+cloud.uid+'/auto_current'}
 function autoUp(){if(!cloud.db||!cloud.uid||!AU.ready)return;clearTimeout(AU.t);AU.t=setTimeout(function(){
  var d=projState(),pj='[]';try{pj=localStorage.getItem(KEY+'_pj')||'[]'}catch(e){window.__lg&&__lg(e)}
  if(d.length+pj.length>230000){if(!AU.warned){AU.warned=true;toast('Loyiha juda katta: avtomatik bulut saqlash o‘chdi')}return}
@@ -5181,7 +5185,7 @@ function cloudUI(){
  if(!cloud.db){el.innerHTML='<p style="color:var(--mt)">Bulut faqat claude.ai’da joylangan sahifada, tizimga kirgan holda ishlaydi.</p>';return}
  el.innerHTML='<label>Loyiha nomi<input id="c_n" type="text" maxlength="40"></label><div class="row"><button id="c_save">☁ Saqlash</button><button id="c_list">Ro‘yxat</button><button id="c_share">Mijozga ulashish</button></div><div id="c_out" style="margin-top:6px"></div><div class="g"><label>Loyiha kodi<input id="c_code" type="text" maxlength="8"></label><button id="c_open">Kod bo‘yicha ochish</button></div><p style="font-size:12px;color:var(--mt)">Mijoz shu sahifani claude.ai’ga kirgan holda ochib, kodni kiritadi.</p>';
  $('#c_n').value=cloud.last||'loyiha';
- var base='data/users/'+cloud.uid+'/projects/';
+ var base='data/users/'+cloud.uid+'/projects/items/';
  $('#c_save').onclick=function(){var n=$('#c_n').value.trim();if(!n){toast('Loyiha nomini kiriting');return}cloud.last=n;
   cloud.db.doc(base+slug(n)).set({name:n,ts:Date.now(),d:projState()}).then(function(){toast('Bulutga saqlandi: '+n)},cerr)};
  $('#c_list').onclick=function(){var out=$('#c_out');out.textContent='Yuklanmoqda…';
@@ -5202,7 +5206,7 @@ if(window.claude&&claude.use){Promise.all([claude.use('db'),claude.use('user')])
 Object.keys(PN).forEach(function(k){var b=document.createElement("button");b.textContent="+ "+PN[k];b.onclick=function(){addMod(k)};$("#presets").appendChild(b)});
 $("#undo").onclick=function(){if(hi>0){hi--;restore()}};
 $("#redo").onclick=function(){if(hi<H.length-1){hi++;restore()}};
-$("#new").onclick=function(){if(S.mods.length)toast("Loyiha tozalandi. Qaytarish: \"Orqaga\" tugmasi");S.mods=[];S.sel=null;S.next=1;commit();all();fit()};
+$("#new").onclick=function(){if(S.mods.length)toast("Loyiha tozalandi. Qaytarish: \"Orqaga\" tugmasi");S.mods=[];S.sel=null;S.next=1;commit();all();fit();if(window.M3D&&M3D.models().length&&confirm("Import qilingan 3D modellar ham o‘chirilsinmi? (Ularni \"Orqaga\" qaytarmaydi)"))M3D.models().slice().forEach(M3D.remove)};
 $("#cmode").onclick=function(){var on=document.body.classList.toggle("cl");$("#cmode").textContent=on?"Tahrirlash rejimi":"Mijoz rejimi";
  if(on){S.sel=null;rebuild();var pi=priceInfo();if(pi.fin>0)toast("Mijozga narx: "+Math.round(pi.fin).toLocaleString("uz-UZ")+" so‘m")}
  size();setTimeout(function(){size();fit()},60)};
@@ -5568,7 +5572,7 @@ var apRefresh=null,cuRefresh=null;
   save();S.sel=null;commit();all();fit();if(apRefresh)apRefresh();if(cuRefresh)cuRefresh();toast('Oshxona yaratildi: '+n+' ta modul, har biri '+w+' mm'+(wa?', antresol bilan':'')+(pn?', penal bilan':'')+(L2?'; burchak yelkasida '+nl+' ta modul':''))}})();
 (function(){var b=$('#kg_sw');if(!b)return;b.onclick=function(){var si=$('#kg_st').selectedIndex,n=0;S.mods.forEach(function(m){if(m.kit){var st=KST[si]||KST[0],ok=function(q){return MATS[q]?q:m.kf0};m.ftype=st.ft;m.front=(m.kit==='u'||m.kit==='a')?(st.up?ok(st.up):m.kf0):(st.lo?ok(st.lo):m.kf0);n++}});if(!n){toast('Yaratgichdan chiqqan oshxona moduli topilmadi');return}commit();all();toast(n+' ta modul uslubi almashtirildi')}})();
 (function(){var c=$('#ab_on');if(!c)return;c.checked=!!S.set.ab;c.onchange=function(){S.set.ab=c.checked;save();toast(c.checked?'Avtomatik zaxira yoqildi':'Avtomatik zaxira o‘chirildi')};
- document.addEventListener('pointerdown',function(){if(!(S.set.ab&&S.mods.length&&Date.now()-(S.set.bk||0)>864e5))return;try{var d=new Date(),p=function(n){return(n<10?'0':'')+n};dl('ustacad-zaxira-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.json',projState());S.set.bk=Date.now();save();toast('Zaxira fayli yuklab olindi')}catch(e){window.__lg&&__lg(e)}})})();
+ document.addEventListener('pointerdown',function(){if(!(S.set.ab&&(S.mods.length||(window.M3D&&M3D.models().length))&&Date.now()-(S.set.bk||0)>864e5))return;try{var d=new Date(),p=function(n){return(n<10?'0':'')+n};dl('ustacad-zaxira-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.json',JSON.stringify(Object.assign(JSON.parse(projState()),window.UC_SAVE&&window.M3D?UC_SAVE.exportAll(S.mods):{})));S.set.bk=Date.now();save();toast('Zaxira fayli yuklab olindi')}catch(e){window.__lg&&__lg(e)}})})();
 (function(){var of=S.set.of=S.set.of||{},nt=$('#of_n');nt.value=of.n||'';nt.onchange=function(){of.n=nt.value.trim();save()}})();
 (function(){
  $('#x_ov').onclick=function(){var J=window.jspdf&&jspdf.jsPDF;if(!J){toast('PDF kutubxonasi yuklanmadi');return}
@@ -9412,7 +9416,7 @@ function init(){
   function hasFiles(e){return e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],'Files')>=0}
   ['dragenter','dragover'].forEach(function(n){vpEl.addEventListener(n,function(e){if(hasFiles(e)){e.preventDefault();try{e.dataTransfer.dropEffect='copy'}catch(x){}}})});
   vpEl.addEventListener('drop',function(e){var fl=e.dataTransfer&&e.dataTransfer.files;if(fl&&fl.length){e.preventDefault();importFiles(fl)}});
-  window.M3D={addModel:addModel,importFiles:importFiles,models:function(){return models},select:select};
+  window.M3D={attach:function(M,mid,k){var g=attFind(mid);return g?attach(M,g,k):false},remove:remove,addModel:addModel,importFiles:importFiles,models:function(){return models},select:select};
 }
 var tries=0;(function boot(){init();var ok=U&&buildUI();if(!ok&&++tries<40)setTimeout(boot,500)})();
 })();
@@ -10761,6 +10765,196 @@ function ui(){var a=document.querySelector('aside');if(!a||!window.M3D||!M3D.add
   M3D.addModel({obj:build(k,p),unit:.001,zup:false},f.n);try{toast(f.n+' qo‘shildi')}catch(e){}}catch(e){try{toast('Xato: '+e.message)}catch(x){alert(e.message)}}};
  return true}
 var n=0,iv=setInterval(function(){try{if(ui()||++n>120)clearInterval(iv)}catch(e){clearInterval(iv);window.__lg&&__lg(e)}},500);
+})();
+</script>
+<script>
+/* v4.3: Model strukturasi (import qilingan model detallari, pozitsiya, o'lcham, ajratib ko'rsatish, yashirish) */
+(function(){
+var sheet=null,cur=null,hi=null;
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function wake(){if(window.__wake)window.__wake(1500)}
+function models(){return window.M3D?M3D.models():[]}
+function parts(M){
+  var T=window.THREE,out=[],pos={},n=0;M.holder.updateMatrixWorld(true);
+  M.holder.traverse(function(o){
+    if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;
+    if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+    var s=o.geometry.boundingBox.getSize(new T.Vector3()),w=o.getWorldScale(new T.Vector3());
+    var d=[s.x*w.x,s.y*w.y,s.z*w.z].map(function(v){return Math.round(Math.abs(v)*10000)/10}).sort(function(a,b){return b-a});
+    var nm=String(o.name||'detal').split(' / '),mat=nm[1]||(o.material&&o.material.name)||'';
+    var key=nm[0]+'|'+mat+'|'+d.join('x');if(!pos[key])pos[key]=++n;
+    out.push({o:o,name:nm[0],mat:mat,d:d,pos:pos[key]});
+  });
+  return out.sort(function(a,b){return a.pos-b.pos});
+}
+function clearHi(){if(hi){hi.o.material=hi.m;delete hi.o.__m;hi.h.dispose();hi=null;wake()}}
+function highlight(o){
+  var same=hi&&hi.o===o;clearHi();if(same)return;
+  var h=new THREE.MeshStandardMaterial({color:0x2d8cff,emissive:0x0b3a75,side:THREE.DoubleSide});
+  hi={o:o,m:o.material,h:h};o.material=h;o.__m=hi.m;wake();
+}
+function close(){clearHi();if(sheet){sheet.remove();sheet=null}}
+function draw(){
+  var list=models();if(list.indexOf(cur)<0)cur=list[list.length-1]||null;
+  var ps=cur?parts(cur):[],B='min-height:40px;padding:6px 10px;border:1px solid #4a3f31;border-radius:8px;background:#2b241b;color:#efe9df;font:inherit';
+  sheet.innerHTML='<div style="display:flex;gap:6px;padding:8px"><select id="st_m" style="'+B+';flex:1;min-width:0">'+(list.length?list.map(function(M,i){return'<option value="'+i+'"'+(M===cur?' selected':'')+'>'+esc(M.name)+'</option>'}).join(''):'<option>Import qilingan model yo‘q</option>')+'</select><button id="st_all" style="'+B+'">Hammasini ko‘rsatish</button><button id="st_x" style="'+B+'">Yopish</button></div>'+
+   '<div style="padding:0 10px 6px;opacity:.7">'+ps.length+' ta detal. O‘lcham: uzunlik × eni × qalinlik (gabarit, mm)</div><div style="overflow:auto;flex:1;padding:0 8px">'+
+   ps.map(function(p,i){return'<div style="display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid #3a342b;opacity:'+(p.o.visible?1:.45)+'"><button data-s="'+i+'" style="'+B+';flex:1;min-width:0;text-align:left;'+(hi&&hi.o===p.o?'border-color:#2d8cff':'')+'"><b>'+p.pos+'. '+esc(p.name)+'</b><br><small>'+p.d.join(' × ')+(p.mat?', '+esc(p.mat):'')+'</small></button><button data-v="'+i+'" style="'+B+'">'+(p.o.visible?'Yashirish':'Ko‘rsatish')+'</button></div>'}).join('')+'</div>';
+  sheet.querySelector('#st_m').onchange=function(){clearHi();cur=models()[+this.value];draw()};
+  sheet.querySelector('#st_x').onclick=close;
+  sheet.querySelector('#st_all').onclick=function(){ps.forEach(function(p){p.o.visible=true});wake();draw()};
+  sheet.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){var t=sheet.children[2].scrollTop;highlight(ps[+b.dataset.s].o);draw();sheet.children[2].scrollTop=t}});
+  sheet.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){var t=sheet.children[2].scrollTop,o=ps[+b.dataset.v].o;o.visible=!o.visible;wake();draw();sheet.children[2].scrollTop=t}});
+}
+function open(){
+  close();sheet=document.createElement('div');sheet.id='st_sheet';
+  sheet.style.cssText='position:fixed;left:0;right:0;bottom:0;max-width:520px;height:48vh;z-index:99991;display:flex;flex-direction:column;background:#14110d;color:#efe9df;font:14px system-ui;padding-bottom:env(safe-area-inset-bottom,0px);border-top:2px solid #b4682a';
+  document.body.appendChild(sheet);draw();
+}
+var tries=0,t=setInterval(function(){
+  var a=document.getElementById('m3_list');
+  if(a&&!document.getElementById('st_btn')){var b=document.createElement('button');b.id='st_btn';b.textContent='Model strukturasi';b.style.cssText=a.style.cssText;b.onclick=open;a.insertAdjacentElement('afterend',b)}
+  if(a||++tries>120)clearInterval(t);
+},500);
+window.UC_STRUCT={open:open,parts:parts};
+})();
+</script>
+<script>
+/* v4.4: import qilingan modellarni IndexedDB'da saqlash va qayta tiklash */
+(function(){
+var db,ready=false,busy=false,known={},warned={};
+function say(t){try{toast(t)}catch(e){console.warn(t)}}
+function req(r){return new Promise(function(ok,no){r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}
+function tx(mode,fn){return new Promise(function(ok,no){var t=db.transaction(['geo','meta'],mode),out=fn(t.objectStore('geo'),t.objectStore('meta'));t.oncomplete=function(){ok(out)};t.onerror=t.onabort=function(){no(t.error)}})}
+function sig(M){var a=[];M.raw.traverse(function(o){var g=o.geometry;a.push(o.visible?1:0);if(g&&g.attributes.position){a.push(g.uuid,g.attributes.position.version||0);[].concat(o.material).forEach(function(m){var i=m&&m.map&&m.map.image;a.push(i&&(i.width||0))})}});return a.join()}
+function meta(M){var h=M.holder;return{pid:M.pid,name:M.name,unit:M.unit,zup:M.zup,vis:M.vis,qs:M.qs,smart:M.smart,att:M.att?{mid:M.att.mid,k:M.att.k}:null,p:h.position.toArray(),q:h.quaternion.toArray(),s:h.scale.toArray()}}
+/* eshik/tortma yopiq holatda va ajratish rangisiz yoziladi, keyin joriy holat qaytariladi */
+/* suyakli (skinned) mesh joriy holatida oddiy mesh shakliga "qotiriladi": ObjectLoader suyak bog'lanishini tiklamaydi */
+function bake(o,undo){
+  var g0=o.geometry,g=g0.clone(),src=g0.attributes.position,a=new Float32Array(src.count*3),v=new THREE.Vector3(),type=o.type;
+  o.skeleton.update();
+  for(var i=0;i<src.count;i++){v.fromBufferAttribute(src,i);o.boneTransform(i,v);a[i*3]=v.x;a[i*3+1]=v.y;a[i*3+2]=v.z}
+  g.setAttribute('position',new THREE.BufferAttribute(a,3));g.deleteAttribute('skinIndex');g.deleteAttribute('skinWeight');g.morphAttributes={};delete g.parameters;g.type='BufferGeometry';g.computeVertexNormals();
+  o.geometry=g;o.type='Mesh';o.isSkinnedMesh=false;
+  undo.push(function(){o.geometry=g0;o.type=type;o.isSkinnedMesh=true;g.dispose()});
+}
+function dumpGeo(M){
+  var undo=[];
+  if(M.holder)M.holder.updateMatrixWorld(true);
+  (M.mv||[]).forEach(function(it){var r=it.pv.rotation.y,p=it.pv.position.clone();it.pv.rotation.y=0;it.pv.position.copy(it.p0);undo.push(function(){it.pv.rotation.y=r;it.pv.position.copy(p)})});
+  M.raw.traverse(function(o){
+    if(o.__m){var h=o.material;o.material=o.__m;undo.push(function(){o.material=h})}
+    if(o.isSkinnedMesh&&o.skeleton){bake(o,undo);return}
+    var g=o.geometry;if(g&&g.parameters){var t=g.type,p=g.parameters;g.type='BufferGeometry';delete g.parameters;undo.push(function(){g.type=t;g.parameters=p})} /* aks holda cho'zilgan shakl yo'qoladi */
+  });
+  try{return{obj:JSON.stringify(M.raw.toJSON()),clips:JSON.stringify((M.clips||[]).map(function(c){return THREE.AnimationClip.toJSON(c)}))}}
+  finally{undo.forEach(function(f){f()})}
+}
+function save(){
+  if(!ready||busy)return Promise.resolve();
+  saveFit();
+  var list=M3D.models(),live={},jobs=[];
+  list.forEach(function(M){
+    if(!M.pid)M.pid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    live[M.pid]=1;
+    try{var k=known[M.pid]||{},s=sig(M),m=meta(M),ms=JSON.stringify(m);
+      if(k.s!==s||k.m!==ms)jobs.push({id:M.pid,s:s,m:ms,meta:m,geo:k.s!==s?dumpGeo(M):null});
+    }catch(e){if(!warned[M.pid]){warned[M.pid]=1;say('Model saqlanmadi: '+M.name+' ('+e.message+')')}}
+  });
+  var gone=Object.keys(known).filter(function(id){return!live[id]});
+  if(!jobs.length&&!gone.length)return Promise.resolve();
+  busy=true;
+  return tx('readwrite',function(G,S){
+    jobs.forEach(function(j){if(j.geo)G.put(j.geo,j.id);S.put(j.meta,j.id)});
+    gone.forEach(function(id){G.delete(id);S.delete(id)});
+  }).then(function(){jobs.forEach(function(j){known[j.id]={s:j.s,m:j.m}});gone.forEach(function(id){delete known[id]})})
+    .catch(function(e){if(!warned.db){warned.db=1;say('Modellar saqlanmadi: '+(e&&e.message||'xotira yetmadi'))}})
+    .then(function(){busy=false});
+}
+var fitSeen={};
+function dumpFit(n){var h=window.__FITGEO[n],u=h.userData.m3;h.userData.m3=undefined;try{return dumpGeo({raw:h,mv:u&&u.mv}).obj}finally{h.userData.m3=u}}
+function saveFit(){var F=window.__FITGEO||{};Object.keys(F).forEach(function(n){if(fitSeen[n]===F[n])return;try{var j=dumpFit(n),h=F[n];tx('readwrite',function(G){G.put(j,'fit:'+n)}).then(function(){fitSeen[n]=h}).catch(function(){say('Furnitura shakli saqlanmadi: '+n)})}catch(e){say('Furnitura shakli saqlanmadi: '+n)}})}
+function loadFit(){return tx('readonly',function(G){return req(G.getAllKeys())}).then(function(keys){return Promise.all(keys.filter(function(k){return k.indexOf('fit:')===0}).map(function(k){return tx('readonly',function(G){return req(G.get(k))}).then(function(j){var n=k.slice(4);try{window.__FITGEO=window.__FITGEO||{};fitSeen[n]=window.__FITGEO[n]=new THREE.ObjectLoader().parse(JSON.parse(j))}catch(e){say('Furnitura shakli ochilmadi: '+n)}})}))}).then(function(){if(window.__rebuild)window.__rebuild()})}
+/* loyiha fayli uchun: barcha modellar va furnitura shakllari; modul raqami fayldagi tartibga o'tkaziladi */
+function exportAll(mods){
+  return{imports:M3D.models().map(function(M){if(!M.pid)M.pid=Date.now().toString(36)+Math.random().toString(36).slice(2,8);var m=meta(M);if(m.att){var i=mods.findIndex(function(x){return x.id===m.att.mid});m.att=i<0?null:{mid:i+1,k:m.att.k}}return{meta:m,geo:dumpGeo(M)}}),
+    fitgeo:Object.keys(window.__FITGEO||{}).map(function(n){return[n,dumpFit(n)]})};
+}
+function replaceAll(j){
+  if(!db)return Promise.reject(new Error('brauzer xotirasi ochilmagan'));
+  ready=false;
+  return tx('readwrite',function(G,S){G.clear();S.clear();j.imports.forEach(function(r){G.put(r.geo,r.meta.pid);S.put(r.meta,r.meta.pid)});(j.fitgeo||[]).forEach(function(f){G.put(f[1],'fit:'+f[0])})}).catch(function(e){ready=true;throw e});
+}
+function reattach(M,a,left){if(!M3D.attach(M,a.mid,a.k)&&left)setTimeout(function(){reattach(M,a,left-1)},500)}
+function one(m){
+  return tx('readonly',function(G){return req(G.get(m.pid))}).then(function(g){
+    var obj=new THREE.ObjectLoader().parse(JSON.parse(g.obj)),clips=JSON.parse(g.clips).map(function(c){return THREE.AnimationClip.parse(c)});
+    var M=M3D.addModel({obj:obj,unit:m.unit,zup:m.zup,anims:clips},m.name),h=M.holder;
+    h.position.fromArray(m.p);h.quaternion.fromArray(m.q);h.scale.fromArray(m.s);h.updateMatrixWorld(true);
+    M.pid=m.pid;M.qs=m.qs;M.smart=m.smart;M.vis=h.visible=m.vis;M3D.select(null);
+    if(m.att)reattach(M,m.att,10);
+    known[m.pid]={s:sig(M),m:JSON.stringify(meta(M))};
+  }).catch(function(e){say('Saqlangan model ochilmadi: '+m.name+' ('+(e&&e.message||e)+')')});
+}
+function start(){
+  var r=indexedDB.open('ustacad_import3d',1);
+  r.onupgradeneeded=function(){r.result.createObjectStore('geo');r.result.createObjectStore('meta')};
+  req(r).then(function(d){db=d;if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});return loadFit().then(function(){return tx('readonly',function(G,S){return req(S.getAll())})})}).then(function(all){
+    return all.reduce(function(q,m){return q.then(function(){return one(m)})},Promise.resolve());
+  }).then(function(){ready=true;setInterval(save,2000);document.addEventListener('visibilitychange',save)})
+    .catch(function(e){say('3D modellarni saqlash ishlamaydi: '+(e&&e.message||e))});
+}
+var t=setInterval(function(){if(window.M3D&&window.THREE&&window.indexedDB){clearInterval(t);start()}},500);
+window.UC_SAVE={save:save,exportAll:exportAll,replaceAll:replaceAll};
+})();
+</script>
+<script>
+/* v4.7: 3D modellarni claude.ai bulutiga bo'laklab saqlash (faqat o'zingiz ko'radigan joyda) */
+(function(){
+var CH=150000,busy=false;
+function say(t){try{toast(t)}catch(e){console.warn(t)}}
+function ready(){
+  if(!(window.claude&&claude.use))return Promise.reject(new Error('Bulut faqat claude.ai’da joylangan sahifada ishlaydi'));
+  return Promise.all([claude.use('db'),claude.use('user')]).then(function(r){if(!r[0]||!r[1])throw new Error('claude.ai hisobi ulanmagan');return r[1].id().then(function(id){if(!id)throw new Error('claude.ai hisobi ulanmagan');return{db:r[0],base:'data/users/'+id+'/'}})});
+}
+function pipe(bytes,T){return new Response(new Blob([bytes]).stream().pipeThrough(new T('gzip'))).arrayBuffer().then(function(b){return new Uint8Array(b)})}
+function b64(u){var s='';for(var i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)}
+function unb64(s){var b=atob(s),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function seq(n,fn){var p=Promise.resolve();for(var i=0;i<n;i++)(function(i){p=p.then(function(){return fn(i)})})(i);return p}
+function drop(c,m){return m?seq(m.n,function(i){return c.db.doc(c.base+'m3c_'+m.gen+'_'+i).delete()}).catch(function(){}):null}
+function upload(){
+  var c,old,m;
+  return ready().then(function(x){c=x;return c.db.doc(c.base+'m3d').get()}).then(function(sn){
+    old=sn.exists?sn.data():null;
+    var list=M3D.models();if(!list.length)throw new Error('Saqlash uchun 3D model yo‘q');
+    var j=UC_SAVE.exportAll(window.__mods?__mods():[]);
+    j.imports.forEach(function(r,i){var a=list[i].att;r.meta.att=a?{mid:a.mid,k:a.k}:null}); /* bulutdagi loyihada modul raqamlari o'zgarmaydi */
+    var bytes=new TextEncoder().encode(JSON.stringify(j)),gz=!!window.CompressionStream;
+    return (gz?pipe(bytes,CompressionStream):Promise.resolve(bytes)).then(function(u){
+      var s=b64(u);if(s.length>40e6)throw new Error('Modellar juda katta ('+Math.round(s.length/1e6)+' MB). JSON faylga saqlang');
+      m={gen:Date.now().toString(36),n:Math.ceil(s.length/CH),gz:gz,count:list.length,ts:Date.now()};
+      return seq(m.n,function(i){say('Bulutga yuklanmoqda '+(i+1)+'/'+m.n);return c.db.doc(c.base+'m3c_'+m.gen+'_'+i).set({s:s.slice(i*CH,(i+1)*CH)})})
+        .then(function(){return c.db.doc(c.base+'m3d').set(m)}).catch(function(e){drop(c,m);throw e});
+    });
+  }).then(function(){drop(c,old);say('Bulutga saqlandi: '+m.count+' ta model')});
+}
+function download(){
+  var c,m,parts=[];
+  return ready().then(function(x){c=x;return c.db.doc(c.base+'m3d').get()}).then(function(sn){
+    if(!sn.exists)throw new Error('Bulutda 3D model yo‘q');m=sn.data();
+    if(!confirm('Bulutdagi '+m.count+' ta model shu qurilmadagi 3D modellar o‘rniga yuklansinmi?'))return;
+    if(m.gz&&!window.DecompressionStream)throw new Error('Bu brauzer eski: arxivni ocholmaydi');
+    return seq(m.n,function(i){say('Yuklab olinmoqda '+(i+1)+'/'+m.n);return c.db.doc(c.base+'m3c_'+m.gen+'_'+i).get().then(function(p){if(!p.exists)throw new Error('Bulutdagi nusxa to‘liq emas');parts.push(p.data().s)})})
+      .then(function(){var u=unb64(parts.join(''));return m.gz?pipe(u,DecompressionStream):u})
+      .then(function(u){return UC_SAVE.replaceAll(JSON.parse(new TextDecoder().decode(u)))}).then(function(){location.reload()});
+  });
+}
+function run(f){if(busy)return;busy=true;return f().catch(function(e){say('Bulut xatosi: '+(e&&(e.message||e.code)||e))}).then(function(){busy=false})}
+var tries=0,t=setInterval(function(){
+  var a=document.getElementById('m3_list');
+  if(a){clearInterval(t);[['cl_up','☁ 3D modellarni bulutga saqlash',upload],['cl_dn','☁ Bulutdan 3D modellarni yuklash',download]].reverse().forEach(function(d){var b=document.createElement('button');b.id=d[0];b.textContent=d[1];b.style.cssText=a.style.cssText;b.onclick=function(){run(d[2])};a.insertAdjacentElement('afterend',b)})}
+  else if(++tries>120)clearInterval(t);
+},500);
 })();
 </script>
 </body></html>
