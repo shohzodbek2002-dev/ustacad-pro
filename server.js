@@ -828,6 +828,24 @@ function createApp(cfg) {
     send(res, 200, Object.assign({ ok: true, now: Date.now(), id: user ? String(user.id) : null }, pro, tr), cors);
   }
 
+  /* 3D modellar buluti: har bir Telegram foydalanuvchisi faqat o'z bo'laklarini ko'radi (Upstash) */
+  async function handleModels(req, res, cors) {
+    const form = await readForm(req, cfg, 262144);
+    const user = verifyInitData(String(form.get('initData') || ''), cfg.tgToken, cfg.initMaxAge);
+    if (!user) throw new HttpErr(403, 'Telegram ichidan qayta oching');
+    if (!remoteOn(cfg)) throw new HttpErr(503, 'Serverda bulut (Upstash) sozlanmagan');
+    const op = String(form.get('op') || ''), doc = String(form.get('doc') || ''), val = String(form.get('val') || '');
+    const m = /^(m3d|m3c_[a-z0-9]{1,12}_(\d{1,3}))$/.exec(doc);
+    if (!m || Number(m[2] || 0) >= 100) throw new HttpErr(400, "Noto'g'ri nom yoki modellar juda katta");
+    const key = 'ustacad:m3:' + String(user.id) + ':' + doc;
+    let result = null;
+    if (op === 'set' && val && val.length <= 200000) await kvCmd(cfg, ['SET', key, val]);
+    else if (op === 'get') result = await kvCmd(cfg, ['GET', key]);
+    else if (op === 'del') await kvCmd(cfg, ['DEL', key]);
+    else throw new HttpErr(400, "Noto'g'ri so'rov");
+    send(res, 200, { ok: true, val: result }, cors);
+  }
+
   async function handleHook(req, res) {
     if (!cfg.tgToken) throw new HttpErr(503, 'Bot sozlanmagan');
     const got = Buffer.from(String(req.headers['x-telegram-bot-api-secret-token'] || '')), want = Buffer.from(hookSecret(cfg));
@@ -853,13 +871,14 @@ function createApp(cfg) {
       }
       const url = new URL(req.url, 'http://x'); const p = url.pathname.replace(/\/+$/, '') || '/';
       if (p !== '/tg-hook' && limited(ip)) throw new HttpErr(429, 'Juda ko\'p so\'rov');
-      const routes = { '/tg-hook': ['POST'], '/': ['GET'], '/health': ['GET'], '/upload': ['GET', 'POST'], '/telegram': ['GET', 'POST'], '/pro': ['GET', 'POST'] };
+      const routes = { '/tg-hook': ['POST'], '/': ['GET'], '/health': ['GET'], '/upload': ['GET', 'POST'], '/telegram': ['GET', 'POST'], '/pro': ['GET', 'POST'], '/models': ['POST'] };
       if (!routes[p]) throw new HttpErr(404, 'Topilmadi');
       if (!routes[p].includes(req.method)) { cors['Allow'] = routes[p].join(', '); throw new HttpErr(405, 'Usul ruxsat etilmagan'); }
       if (req.method === 'GET') return send(res, 200, { ok: true, service: 'ustacad-server', version: VERSION, telegram: !!cfg.tgToken, uptime: Math.round(process.uptime()) }, cors);
       if (p === '/tg-hook') return await handleHook(req, res);
       if (p === '/upload') return await slot(() => handleUpload(req, res, cors));
       if (p === '/pro') return await handlePro(req, res, cors);
+      if (p === '/models') return await slot(() => handleModels(req, res, cors));
       return await slot(() => handleTelegram(req, res, cors));
     } catch (e) {
       const status = e instanceof HttpErr ? e.status : 500;
