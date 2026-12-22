@@ -9416,7 +9416,7 @@ function init(){
   function hasFiles(e){return e.dataTransfer&&Array.prototype.indexOf.call(e.dataTransfer.types||[],'Files')>=0}
   ['dragenter','dragover'].forEach(function(n){vpEl.addEventListener(n,function(e){if(hasFiles(e)){e.preventDefault();try{e.dataTransfer.dropEffect='copy'}catch(x){}}})});
   vpEl.addEventListener('drop',function(e){var fl=e.dataTransfer&&e.dataTransfer.files;if(fl&&fl.length){e.preventDefault();importFiles(fl)}});
-  window.M3D={attach:function(M,mid,k){var g=attFind(mid);return g?attach(M,g,k):false},remove:remove,addModel:addModel,importFiles:importFiles,models:function(){return models},select:select};
+  window.M3D={put:function(M){return putInMod(M,'')},drawer:putInDrawer,attach:function(M,mid,k){var g=attFind(mid);return g?attach(M,g,k):false},remove:remove,addModel:addModel,importFiles:importFiles,models:function(){return models},select:select};
 }
 var tries=0;(function boot(){init();var ok=U&&buildUI();if(!ok&&++tries<40)setTimeout(boot,500)})();
 })();
@@ -10827,7 +10827,7 @@ function say(t){try{toast(t)}catch(e){console.warn(t)}}
 function req(r){return new Promise(function(ok,no){r.onsuccess=function(){ok(r.result)};r.onerror=function(){no(r.error)}})}
 function tx(mode,fn){return new Promise(function(ok,no){var t=db.transaction(['geo','meta'],mode),out=fn(t.objectStore('geo'),t.objectStore('meta'));t.oncomplete=function(){ok(out)};t.onerror=t.onabort=function(){no(t.error)}})}
 function sig(M){var a=[];M.raw.traverse(function(o){var g=o.geometry;a.push(o.visible?1:0);if(g&&g.attributes.position){a.push(g.uuid,g.attributes.position.version||0);[].concat(o.material).forEach(function(m){var i=m&&m.map&&m.map.image;a.push(i&&(i.width||0))})}});return a.join()}
-function meta(M){var h=M.holder;return{pid:M.pid,name:M.name,unit:M.unit,zup:M.zup,vis:M.vis,qs:M.qs,smart:M.smart,att:M.att?{mid:M.att.mid,k:M.att.k}:null,p:h.position.toArray(),q:h.quaternion.toArray(),s:h.scale.toArray()}}
+function meta(M){var h=M.holder;return{pid:M.pid,name:M.name,unit:M.unit,zup:M.zup,vis:M.vis,qs:M.qs,smart:M.smart,cat:M.cat,brand:M.brand,kind:M.kind,att:M.att?{mid:M.att.mid,k:M.att.k}:null,p:h.position.toArray(),q:h.quaternion.toArray(),s:h.scale.toArray()}}
 /* eshik/tortma yopiq holatda va ajratish rangisiz yoziladi, keyin joriy holat qaytariladi */
 /* suyakli (skinned) mesh joriy holatida oddiy mesh shakliga "qotiriladi": ObjectLoader suyak bog'lanishini tiklamaydi */
 function bake(o,undo){
@@ -10891,7 +10891,7 @@ function one(m){
     var obj=new THREE.ObjectLoader().parse(JSON.parse(g.obj)),clips=JSON.parse(g.clips).map(function(c){return THREE.AnimationClip.parse(c)});
     var M=M3D.addModel({obj:obj,unit:m.unit,zup:m.zup,anims:clips},m.name),h=M.holder;
     h.position.fromArray(m.p);h.quaternion.fromArray(m.q);h.scale.fromArray(m.s);h.updateMatrixWorld(true);
-    M.pid=m.pid;M.qs=m.qs;M.smart=m.smart;M.vis=h.visible=m.vis;M3D.select(null);
+    M.pid=m.pid;M.cat=m.cat;M.brand=m.brand;M.kind=m.kind;M.qs=m.qs;M.smart=m.smart;M.vis=h.visible=m.vis;M3D.select(null);
     if(m.att)reattach(M,m.att,10);
     known[m.pid]={s:sig(M),m:JSON.stringify(meta(M))};
   }).catch(function(e){say('Saqlangan model ochilmadi: '+m.name+' ('+(e&&e.message||e)+')')});
@@ -10953,6 +10953,78 @@ function run(f){if(busy)return;busy=true;return f().catch(function(e){say('Bulut
 var tries=0,t=setInterval(function(){
   var a=document.getElementById('m3_list');
   if(a){clearInterval(t);[['cl_up','☁ 3D modellarni bulutga saqlash',upload],['cl_dn','☁ Bulutdan 3D modellarni yuklash',download]].reverse().forEach(function(d){var b=document.createElement('button');b.id=d[0];b.textContent=d[1];b.style.cssText=a.style.cssText;b.onclick=function(){run(d[2])};a.insertAdjacentElement('afterend',b)})}
+  else if(++tries>120)clearInterval(t);
+},500);
+})();
+</script>
+<script>
+/* v4.8: furnitura kutubxonasi (mavjud UstaFurn + M3D ustida). Shakllar SXEMATIK, ishlab chiqaruvchi modeli emas. */
+(function(){
+var CATS=[['Petlyalar',['hinge']],['Teleskopik relslar',['slide']],['Tandem va yashirin relslar',['tandem']],['Tortma mexanizmlari',['push']],['Pantograflar',['pantograf']],['Gazliftlar',['gaslift']],['Oshxona savatlari',['basket']],['Shkaf mexanizmlari',['hanger']],['Eshik surish mexanizmlari',['track']],['Oyoqlar va tayanchlar',['leg']],['Tutqichlar',['handle']],['Boshqa furnituralar',['minifix','confirmat','dowel']]];
+var NEW={tandem:['Tandem (yashirin) rels',40,45,450],push:['Push-to-open mexanizmi',20,20,80],hanger:['Tortiladigan kiyim ilgich',80,90,450],track:['Surma eshik relsi (2 yo‘l)',1800,12,80],leg:['Sozlanadigan oyoq',60,100,60],handle:['Tutqich (skoba)',160,12,32]};
+var cat=0,q='',sheet=null,old=null;
+function make(k,p){
+  var T=THREE,g=new T.Group(),W=p.w,H=p.h,D=p.d;
+  var st=new T.MeshStandardMaterial({color:0xb4b8bd,metalness:.6,roughness:.35}),dk=new T.MeshStandardMaterial({color:0x2b2d31,roughness:.5});
+  function b(w,h,d,x,y,z,m){var o=new T.Mesh(new T.BoxGeometry(w,h,d),m||st);o.position.set(x,y,z);g.add(o)}
+  function c(r,h,x,y,z,m,ax){var o=new T.Mesh(new T.CylinderGeometry(r,r,h,20),m||st);o.position.set(x,y,z);if(ax==='x')o.rotation.z=Math.PI/2;if(ax==='z')o.rotation.x=Math.PI/2;g.add(o)}
+  if(k==='tandem'){b(W,4,D,0,-H/2,0);b(3,H,D,-W/2,0,0);b(W*.6,H*.35,D*.96,W*.1,-H*.2,D*.02,dk)}
+  else if(k==='push'){b(W,H,D,0,0,0,dk);c(Math.min(W,H)*.25,20,0,0,D/2+10,st,'z')}
+  else if(k==='hanger'){b(W*.6,14,D,0,H/2,0);b(W,10,D*.85,0,H/2-14,D*.08,dk);c(6,D*.8,0,-H/2+6,D*.08,st,'z');c(4,H-20,0,0,-D*.3);c(4,H-20,0,0,D*.45);c(15,10,0,H/2-20,D/2+10,dk,'z')}
+  else if(k==='track'){[-D/2,0,D/2].forEach(function(z){b(W,H,2,0,0,z)});b(W,2,D,0,H/2,0)}
+  else if(k==='leg'){c(W/2,6,0,3,0,dk);c(W/5,H-14,0,H/2,0);b(W,8,D,0,H-4,0,dk)}
+  else if(k==='handle'){c(H/2,W,0,0,D-H/2,st,'x');c(H/2.4,D-H/2,-W/2+16,0,(D-H/2)/2,st,'z');c(H/2.4,D-H/2,W/2-16,0,(D-H/2)/2,st,'z')}
+  return g;
+}
+function def(k){if(NEW[k]){var n=NEW[k];return{n:n[0],w:n[1],h:n[2],d:n[3]}}return UstaFurn.DEF[k]}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return'&#'+c.charCodeAt(0)+';'})}
+function say(t){try{toast(t)}catch(e){alert(t)}}
+function close(){if(sheet){sheet.remove();sheet=null}}
+var B='min-height:40px;padding:6px 10px;border:1px solid #4a3f31;border-radius:8px;background:#2b241b;color:#efe9df;font:inherit';
+function add(k,put){
+  var f=def(k),row=sheet.querySelector('[data-row="'+k+'"]'),p={};
+  try{
+    ['w','h','d'].forEach(function(x){var e=row.querySelector('[name='+x+']');p[x]=e?+e.value:0;if(e&&!(p[x]>=2&&p[x]<=3000))throw new Error('O‘lcham 2–3000 mm bo‘lsin')});
+    var brand=row.querySelector('[name=b]').value.trim(),M=M3D.addModel({obj:NEW[k]?make(k,p):UstaFurn.build(k,p),unit:.001,zup:false},f.n+(brand?' · '+brand:''));
+    M.cat=cat;M.brand=brand;M.kind=k;close();
+    if(put)(k==='slide'||k==='tandem'?M3D.drawer:M3D.put)(M);else say(f.n+' qo‘shildi');
+  }catch(e){say('Xato: '+e.message)}
+}
+/* harakat: qaysi qismlar, qaysi o‘q bo‘yicha, birinchi qism uzunligining qancha ulushiga siljiydi. Oxirida yopiq holatga qaytadi */
+var MOVE={slide:{from:1,ax:'z',len:'z',k:.8},tandem:{from:2,ax:'z',len:'z',k:.8},hanger:{from:1,ax:'z',len:'z',k:.9},basket:{from:0,ax:'z',len:'all',k:.8},gaslift:{only:[1,3],ax:'x',len:'y',k:.4}};
+function play(M){
+  var m=MOVE[M.kind];if(!m||M.moving)return;
+  var ch=M.raw.children,parts=ch.filter(function(o,i){return m.only?m.only.indexOf(i)>=0:i>=m.from}),dist;
+  if(m.len==='all')dist=new THREE.Box3().setFromObject(M.raw).getSize(new THREE.Vector3()).z/(M.holder.scale.z*.001)*m.k;
+  else{var g=ch[0].geometry;g.computeBoundingBox();dist=g.boundingBox.getSize(new THREE.Vector3())[m.len]*m.k}
+  var start=parts.map(function(o){return o.position[m.ax]}),t0=null;M.moving=true;
+  requestAnimationFrame(function step(t){
+    if(t0===null)t0=t;var u=Math.min(1,(t-t0)/2400),f=Math.sin(Math.PI*u);
+    parts.forEach(function(o,i){o.position[m.ax]=start[i]+(u<1?dist*f:0)});if(window.__wake)window.__wake(1500);
+    if(u<1)requestAnimationFrame(step);else M.moving=false;
+  });
+}
+function list(){
+  var keys=[];CATS.forEach(function(c,i){c[1].forEach(function(k){if(q?(def(k).n+' '+c[0]).toLowerCase().indexOf(q)>=0:i===cat)keys.push(k)})});
+  sheet.querySelector('#kt_l').innerHTML=keys.map(function(k){var f=def(k);return'<div data-row="'+k+'" style="padding:10px 0;border-bottom:1px solid #3a342b"><b>'+f.n+'</b><div style="display:flex;gap:6px;margin:6px 0">'+(f.w?[['w','Eni'],['h','Balandligi'],['d','Chuqurligi']].map(function(a){return'<label style="flex:1;min-width:0">'+a[1]+', mm<input name="'+a[0]+'" type="number" value="'+f[a[0]]+'" style="'+B+';width:100%;box-sizing:border-box"></label>'}).join(''):'<small>Standart o‘lcham</small>')+'</div><input name="b" placeholder="Ishlab chiqaruvchi va model" style="'+B+';width:100%;box-sizing:border-box"><div style="display:flex;gap:6px;margin-top:6px"><button data-a="'+k+'" style="'+B+';flex:1">Sahnaga qo‘shish</button><button data-p="'+k+'" style="'+B+';flex:1;background:#b4682a">Modulga qo‘shish</button></div></div>'}).join('')||'<p>Hech narsa topilmadi.</p>';
+  if(!q){var mine=M3D.models().filter(function(M){return M.cat===cat});if(mine.length){var L=sheet.querySelector('#kt_l');L.insertAdjacentHTML('beforeend','<p>Sahnada shu kategoriyada:</p>'+mine.map(function(M,i){return'<div style="display:flex;gap:8px;align-items:center;margin:6px 0"><span style="flex:1">'+esc(M.name)+'</span>'+(MOVE[M.kind]?'<button data-m="'+i+'" style="'+B+'">Harakatni ko‘rish</button>':'')+'</div>'}).join(''));L.querySelectorAll('[data-m]').forEach(function(x){x.onclick=function(){close();play(mine[+x.dataset.m])}})}}
+  sheet.querySelectorAll('[data-a]').forEach(function(x){x.onclick=function(){add(x.dataset.a)}});
+  sheet.querySelectorAll('[data-p]').forEach(function(x){x.onclick=function(){add(x.dataset.p,true)}});
+}
+function open(){
+  close();sheet=document.createElement('div');sheet.id='kt_sheet';
+  sheet.style.cssText='position:fixed;inset:0;z-index:99993;display:flex;flex-direction:column;background:#14110d;color:#efe9df;font:14px system-ui;padding:env(safe-area-inset-top,0px) 10px env(safe-area-inset-bottom,0px)';
+  sheet.innerHTML='<div style="display:flex;gap:6px;padding:8px 0"><input id="kt_q" type="search" placeholder="Qidiruv" style="'+B+';flex:1;min-width:0"><button id="kt_i" style="'+B+'">Fayl import</button><button id="kt_x" style="'+B+'">Yopish</button></div><select id="kt_c" style="'+B+'">'+CATS.map(function(c,i){return'<option value="'+i+'"'+(i===cat?' selected':'')+'>'+c[0]+'</option>'}).join('')+'</select><small style="padding:6px 0;opacity:.75">Bu shakllar sxematik. Aniq model uchun ishlab chiqaruvchi faylini import qiling va o‘lchamni katalog bilan tekshiring.</small><div id="kt_l" style="flex:1;overflow:auto"></div>';
+  document.body.appendChild(sheet);q='';
+  sheet.querySelector('#kt_c').onchange=function(){cat=+this.value;q='';sheet.querySelector('#kt_q').value='';list()};
+  sheet.querySelector('#kt_q').oninput=function(){q=this.value.trim().toLowerCase();list()};
+  sheet.querySelector('#kt_x').onclick=close;
+  sheet.querySelector('#kt_i').onclick=function(){close();document.getElementById('m3_file').click()};
+  list();
+}
+var tries=0,t=setInterval(function(){
+  var a=document.getElementById('m3_list'),o=document.getElementById('fz_add');
+  if(a&&o&&window.UstaFurn){clearInterval(t);var b=document.createElement('button');b.id='kt_btn';b.textContent='Furnitura kutubxonasi';b.style.cssText=a.style.cssText;b.onclick=open;a.insertAdjacentElement('beforebegin',b);o.closest('details').hidden=true /* eski ro'yxat o'rniga */}
   else if(++tries>120)clearInterval(t);
 },500);
 })();
