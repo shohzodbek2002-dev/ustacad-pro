@@ -10913,7 +10913,16 @@ window.UC_SAVE={save:save,exportAll:exportAll,replaceAll:replaceAll};
 (function(){
 var CH=150000,busy=false;
 function say(t){try{toast(t)}catch(e){console.warn(t)}}
+function tgDb(init){
+  var url=String((window.USTACAD_TG||{}).CLOUD_URL||'').replace(/\/+$/,'')+'/models';
+  function call(op,doc,val){var fd=new FormData();fd.append('initData',init);fd.append('op',op);fd.append('doc',doc);if(val)fd.append('val',val);
+    return fetch(url,{method:'POST',body:fd}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw new Error(j.error||'Server xatosi');return j.val})}
+  return{doc:function(d){return{get:function(){return call('get',d).then(function(v){return{exists:!!v,data:function(){return JSON.parse(v)}}})},
+    set:function(o){return call('set',d,JSON.stringify(o))},delete:function(){return call('del',d)}}}}
+}
 function ready(){
+  var init=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData;
+  if(init)return Promise.resolve({db:tgDb(init),base:''});
   if(!(window.claude&&claude.use))return Promise.reject(new Error('Bulut faqat claude.ai’da joylangan sahifada ishlaydi'));
   return Promise.all([claude.use('db'),claude.use('user')]).then(function(r){if(!r[0]||!r[1])throw new Error('claude.ai hisobi ulanmagan');return r[1].id().then(function(id){if(!id)throw new Error('claude.ai hisobi ulanmagan');return{db:r[0],base:'data/users/'+id+'/'}})});
 }
