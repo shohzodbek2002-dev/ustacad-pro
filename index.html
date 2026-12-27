@@ -3036,7 +3036,7 @@ function extra(p){var h='',d=p.dim.split(' (')[0].split(' × ').map(Number).sort
 function show(p){cur=p;light(p);focus(p);var m=p.m,s=states(),d=p.dim.split(' × '),front=/eshik|fasad|yuz/i.test(p.name);
  info.innerHTML='<b>'+esc(p.name)+'</b> · '+p.id+'<br>Loyiha '+PID+' · Modul: '+esc(m.name)+'<br>O‘lcham (eni × bo‘yi × chuqurligi): '+d.join(' × ')+' mm<br>Material: '+esc((front?m.front:m.body)||'—')+'<br>Holat: ';
  var sel=el('select','',ST.map(function(t,i){return'<option value="'+i+'">'+t+'</option>'}).join(''));sel.value=s[key(p.code)]||0;sel.onchange=function(){var s=states(),t=times();s[key(p.code)]=+sel.value;t[key(p.code)]=Date.now();localStorage.setItem('uc_st',JSON.stringify(s));localStorage.setItem('uc_tm',JSON.stringify(t));stockMove(p,+sel.value);sync()};info.appendChild(sel);info.appendChild(el('div','margin-top:8px',extra(p)))}
-window.__lpro={parts:parts,cutOf:cutOf,states:states,key:key,ST:ST,holes:function(p,x){var k=p.m.id+'|'+p.name,own=prP.h[k];return own&&own.length?own:prImport({key:k,m:p.m,p:x,name:p.m.name+' — '+p.name})}};
+window.__lpro={pid:function(){return PID},parts:parts,cutOf:cutOf,states:states,key:key,ST:ST,holes:function(p,x){var k=p.m.id+'|'+p.name,own=prP.h[k];return own&&own.length?own:prImport({key:k,m:p.m,p:x,name:p.m.name+' — '+p.name})}};
 /* eski yorliqlar: USTACAD|modul|detal|LxWxT|nusxa[|modulID] */
 function findOld(a){if(!S.mods.length)return toast('Loyiha ochilmagan');
  var mods=S.mods.filter(function(m){return a[5]?String(m.id)===a[5]:txt(m.name)===txt(a[1])});if(!mods.length)return toast('Bu yorliqdagi modul hozirgi loyihada yo‘q: '+a[1]);
@@ -5443,7 +5443,7 @@ function open(){var c=Object.assign(def(),get('uc_lp',{}));c.fmt=$('#et_sz').val
   if(c.fmt==='custom'){inp('w','Eni, mm (40–210)','number');inp('h','Balandligi, mm (25–297)','number')}
   inp('ord','Buyurtma raqami');inp('cli','Buyurtmachi F.I.Sh.');inp('prj','Loyiha nomi');inp('firm','Firma');inp('art','Furnitura artikuli');krom();
   box.appendChild(el('b','Maydonlar (belgi: ko‘rsatish, ↑: yuqoriga)'));
-  c.order.forEach(function(k,i){var r=el('div',null,'display:flex;align-items:center;gap:8px'),x=el('input');x.type='checkbox';x.checked=!c.off[k];x.onchange=function(){c.off[k]=!x.checked;save()};r.appendChild(x);r.appendChild(el('span',F[k],'flex:1'));
+  c.order.forEach(function(k,i){var r=el('div',null,'display:flex;align-items:center;gap:8px'),x=el('input');x.type='checkbox';x.style.cssText='width:22px;height:22px;min-height:0;flex:none;margin:0';x.checked=!c.off[k];x.onchange=function(){c.off[k]=!x.checked;save()};r.appendChild(x);r.appendChild(el('span',F[k],'flex:1'));
    btn('↑',function(){if(i){c.order.splice(i-1,0,c.order.splice(i,1)[0]);save();draw()}},r);box.appendChild(r)});
   btn('Shablonni saqlash',function(){var n=prompt('Shablon nomi');if(!n)return;var t=get('uc_lpt',{});t[n]=c;localStorage.setItem('uc_lpt',JSON.stringify(t));draw()});
   Object.keys(get('uc_lpt',{})).forEach(function(n){btn('Shablon: '+n,function(){c=Object.assign(def(),get('uc_lpt',{})[n]);save();draw()})});
