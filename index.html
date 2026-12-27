@@ -3036,7 +3036,7 @@ function extra(p){var h='',d=p.dim.split(' (')[0].split(' × ').map(Number).sort
 function show(p){cur=p;light(p);focus(p);var m=p.m,s=states(),d=p.dim.split(' × '),front=/eshik|fasad|yuz/i.test(p.name);
  info.innerHTML='<b>'+esc(p.name)+'</b> · '+p.id+'<br>Loyiha '+PID+' · Modul: '+esc(m.name)+'<br>O‘lcham (eni × bo‘yi × chuqurligi): '+d.join(' × ')+' mm<br>Material: '+esc((front?m.front:m.body)||'—')+'<br>Holat: ';
  var sel=el('select','',ST.map(function(t,i){return'<option value="'+i+'">'+t+'</option>'}).join(''));sel.value=s[key(p.code)]||0;sel.onchange=function(){var s=states(),t=times();s[key(p.code)]=+sel.value;t[key(p.code)]=Date.now();localStorage.setItem('uc_st',JSON.stringify(s));localStorage.setItem('uc_tm',JSON.stringify(t));stockMove(p,+sel.value);sync()};info.appendChild(sel);info.appendChild(el('div','margin-top:8px',extra(p)))}
-window.__lpro={pid:function(){return PID},parts:parts,cutOf:cutOf,states:states,key:key,ST:ST,holes:function(p,x){var k=p.m.id+'|'+p.name,own=prP.h[k];return own&&own.length?own:prImport({key:k,m:p.m,p:x,name:p.m.name+' — '+p.name})}};
+window.__lpro={parts:parts,cutOf:cutOf,states:states,key:key,ST:ST,holes:function(p,x){var k=p.m.id+'|'+p.name,own=prP.h[k];return own&&own.length?own:prImport({key:k,m:p.m,p:x,name:p.m.name+' — '+p.name})}};
 /* eski yorliqlar: USTACAD|modul|detal|LxWxT|nusxa[|modulID] */
 function findOld(a){if(!S.mods.length)return toast('Loyiha ochilmagan');
  var mods=S.mods.filter(function(m){return a[5]?String(m.id)===a[5]:txt(m.name)===txt(a[1])});if(!mods.length)return toast('Bu yorliqdagi modul hozirgi loyihada yo‘q: '+a[1]);
@@ -5443,7 +5443,7 @@ function open(){var c=Object.assign(def(),get('uc_lp',{}));c.fmt=$('#et_sz').val
   if(c.fmt==='custom'){inp('w','Eni, mm (40–210)','number');inp('h','Balandligi, mm (25–297)','number')}
   inp('ord','Buyurtma raqami');inp('cli','Buyurtmachi F.I.Sh.');inp('prj','Loyiha nomi');inp('firm','Firma');inp('art','Furnitura artikuli');krom();
   box.appendChild(el('b','Maydonlar (belgi: ko‘rsatish, ↑: yuqoriga)'));
-  c.order.forEach(function(k,i){var r=el('div',null,'display:flex;align-items:center;gap:8px'),x=el('input');x.type='checkbox';x.style.cssText='width:22px;height:22px;min-height:0;flex:none;margin:0';x.checked=!c.off[k];x.onchange=function(){c.off[k]=!x.checked;save()};r.appendChild(x);r.appendChild(el('span',F[k],'flex:1'));
+  c.order.forEach(function(k,i){var r=el('div',null,'display:flex;align-items:center;gap:8px'),x=el('input');x.type='checkbox';x.checked=!c.off[k];x.onchange=function(){c.off[k]=!x.checked;save()};r.appendChild(x);r.appendChild(el('span',F[k],'flex:1'));
    btn('↑',function(){if(i){c.order.splice(i-1,0,c.order.splice(i,1)[0]);save();draw()}},r);box.appendChild(r)});
   btn('Shablonni saqlash',function(){var n=prompt('Shablon nomi');if(!n)return;var t=get('uc_lpt',{});t[n]=c;localStorage.setItem('uc_lpt',JSON.stringify(t));draw()});
   Object.keys(get('uc_lpt',{})).forEach(function(n){btn('Shablon: '+n,function(){c=Object.assign(def(),get('uc_lpt',{})[n]);save();draw()})});
@@ -11195,4 +11195,129 @@ var tries=0,t=setInterval(function(){
 },500);
 })();
 </script>
+
+<style id="uc-ai-style">
+#uc-ai-launch{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:99990;border:0;border-radius:999px;padding:12px 16px;background:#176b55;color:#fff;font:700 14px system-ui;box-shadow:0 5px 22px #0005;cursor:pointer}
+#uc-ai-launch:active{transform:scale(.97)}
+#uc-ai-panel{position:fixed;z-index:99991;right:12px;bottom:calc(132px + env(safe-area-inset-bottom,0px));width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 165px));display:none;flex-direction:column;background:var(--panel,#fff);color:var(--tx,#222);border:1px solid var(--bd,#ddd);border-radius:18px;box-shadow:0 12px 44px #0005;overflow:hidden;font:14px system-ui}
+#uc-ai-panel.open{display:flex}
+#uc-ai-panel .uc-head{display:flex;align-items:center;gap:9px;padding:12px;background:#176b55;color:#fff}
+#uc-ai-panel .uc-head b{font-size:15px}
+#uc-ai-panel .uc-head small{display:block;opacity:.8;font-size:11px}
+#uc-ai-panel .uc-head button{margin-left:auto;background:#ffffff20;color:#fff;border:0;border-radius:9px;padding:7px 10px}
+#uc-ai-log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:9px;overscroll-behavior:contain}
+#uc-ai-log .uc-msg{max-width:91%;padding:9px 11px;border-radius:12px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+#uc-ai-log .uc-bot{align-self:flex-start;background:var(--bg2,#f0f2f1)}
+#uc-ai-log .uc-user{align-self:flex-end;background:#176b55;color:#fff}
+#uc-ai-log .uc-note{align-self:center;color:var(--mt,#777);font-size:11px;text-align:center}
+#uc-ai-quick{display:flex;gap:6px;padding:0 10px 9px;overflow:auto}
+#uc-ai-quick button{white-space:nowrap;border:1px solid var(--bd,#ddd);background:transparent;color:inherit;border-radius:20px;padding:6px 9px;font-size:12px}
+#uc-ai-compose{display:flex;gap:6px;padding:9px;border-top:1px solid var(--bd,#ddd);padding-bottom:calc(9px + env(safe-area-inset-bottom,0px))}
+#uc-ai-input{min-width:0;flex:1;border:1px solid var(--bd,#ccc);border-radius:11px;padding:10px;background:var(--bg,#fff);color:inherit;font:14px system-ui}
+#uc-ai-compose button{border:0;border-radius:11px;padding:0 12px;background:#176b55;color:#fff;font-weight:700}
+#uc-ai-mic{background:#a65b19!important}
+#uc-ai-panel button:focus-visible,#uc-ai-launch:focus-visible{outline:3px solid #e4a83a;outline-offset:2px}
+@media(max-width:520px){#uc-ai-panel{right:8px;bottom:calc(124px + env(safe-area-inset-bottom,0px));width:calc(100vw - 16px);height:min(66dvh,570px)}#uc-ai-launch{right:12px}}
+</style>
+<button id="uc-ai-launch" type="button" aria-label="UstaCAD AI yordamchini ochish">✦ AI yordamchi</button>
+<section id="uc-ai-panel" role="dialog" aria-label="UstaCAD AI yordamchi" aria-modal="false">
+ <div class="uc-head"><span style="font-size:23px">✦</span><div><b>UstaCAD AI Assistant</b><small>O‘zbekcha buyruqlar · ovozli boshqaruv</small></div><button id="uc-ai-close" type="button" aria-label="Yopish">✕</button></div>
+ <div id="uc-ai-log" aria-live="polite"><div class="uc-msg uc-bot">Assalomu alaykum! Men UstaCAD yordamchisiman.\nHozircha dastur ichidagi buyruqlarni tushunaman va kerakli bo‘limni ochaman. Masalan: “raskroy bo‘limini och”, “LABEL PRO ni ko‘rsat”, “loyihadagi detallar sonini ayt”.</div><div class="uc-note">Mahalliy yordamchi rejimi · tashqi AI server ulanmagan</div></div>
+ <div id="uc-ai-quick"><button type="button" data-q="LABEL PRO ni ko‘rsat">LABEL PRO</button><button type="button" data-q="Raskroy bo‘limini och">Raskroy</button><button type="button" data-q="Prisadka bo‘limini och">Prisadka</button><button type="button" data-q="Loyihadagi detallar sonini ayt">Loyiha holati</button></div>
+ <div id="uc-ai-compose"><input id="uc-ai-input" type="text" placeholder="Buyruq yozing yoki gapiring…" autocomplete="off"><button id="uc-ai-mic" type="button" title="Ovozli buyruq">🎙</button><button id="uc-ai-send" type="button">➤</button></div>
+</section>
+<script id="uc-ai-assistant">
+(function(){
+ 'use strict';
+ if(window.__UstaCAD_AI_INIT__) return; window.__UstaCAD_AI_INIT__=true;
+ var panel=document.getElementById('uc-ai-panel'), launch=document.getElementById('uc-ai-launch'),
+     log=document.getElementById('uc-ai-log'), input=document.getElementById('uc-ai-input'),
+     mic=document.getElementById('uc-ai-mic'), recognition=null, listening=false;
+ if(!panel||!launch||!log||!input) return;
+ function addMsg(text,who){var d=document.createElement('div');d.className='uc-msg '+(who==='user'?'uc-user':'uc-bot');d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight}
+ function note(text){var d=document.createElement('div');d.className='uc-note';d.textContent=text;log.appendChild(d);log.scrollTop=log.scrollHeight}
+ function openPanel(){panel.classList.add('open');launch.style.display='none';setTimeout(function(){input.focus()},80)}
+ function closePanel(){panel.classList.remove('open');launch.style.display='block';stopVoice()}
+ launch.addEventListener('click',openPanel);
+ document.getElementById('uc-ai-close').addEventListener('click',closePanel);
+ function norm(s){return String(s||'').toLowerCase().replace(/[ʻ’‘`]/g,"'").replace(/\s+/g,' ').trim()}
+ function openDetails(terms){
+   var ds=[].slice.call(document.querySelectorAll('aside details'));
+   var found=ds.find(function(d){var t=norm(d.querySelector('summary')&&d.querySelector('summary').textContent);return terms.some(function(k){return t.indexOf(k)>=0})});
+   if(found){found.open=true;found.scrollIntoView({behavior:'smooth',block:'center'});return true}
+   return false;
+ }
+ function focusButton(id,msg){var b=document.getElementById(id);if(!b)return false;
+   var d=b.closest('details');if(d)d.open=true;
+   b.scrollIntoView({behavior:'smooth',block:'center'});b.focus({preventScroll:true});
+   if(msg) addMsg(msg,'bot');return true;
+ }
+ function projectStatus(){
+   var st=window.S, mods=st&&Array.isArray(st.mods)?st.mods:[];
+   var visible=mods.filter(function(m){return m&&!m.hid});
+   var count=visible.length, parts=0;
+   visible.forEach(function(m){if(Array.isArray(m.parts))parts+=m.parts.length;else if(Array.isArray(m.details))parts+=m.details.length});
+   var name=(document.querySelector('header h1')||{}).innerText||'UstaCAD';
+   return name+'\nLoyihadagi modullar: '+count+'.'+(parts?' Detallar (modul tarkibidagi ro‘yxatlar bo‘yicha): '+parts+'.':'')+'\nNarx, o‘lcham va ishlab chiqarish ma’lumotlari mavjud holatdagi loyiha ma’lumotlaridan olinadi.';
+ }
+ function answer(raw){
+   var q=norm(raw);
+   if(!q)return 'Buyruqni yozing yoki mikrofon tugmasini bosing.';
+   if(/(salom|assalomu|qalaysan|yaxshimis)/.test(q))return 'Va alaykum assalom! Qaysi UstaCAD bo‘limida yordam beray? Masalan, raskroy, prisadka, LABEL PRO yoki 3D.';
+   if(/(detal.*son|modul.*son|loyiha.*holat|nechta.*modul|hisob.*loyiha)/.test(q))return projectStatus();
+   if(/(label|yorliq|etiket)/.test(q)){
+     openDetails(['eksport va import']);
+     focusButton('x_lpro','LABEL PRO bo‘limi ochildi. Yorliq yaratishni boshlash uchun “LABEL PRO — Professional yorliqlar” tugmasini bosing. Men buyruqni o‘zimcha ishga tushirmadim.');
+     return null;
+   }
+   if(/(raskroy|kesish|optim)/.test(q)){
+     if(openDetails(['kesish optimizeri']))return 'Kesish optimizeri bo‘limini ochdim. Shu yerda list o‘lchamlari va kesish parametrlarini tekshirishingiz mumkin.';
+     return 'Kesish optimizeri bo‘limini topa olmadim.';
+   }
+   if(/(prisadka|teshik|parmal|burg')/.test(q)){
+     if(openDetails(['prisadka']))return 'Prisadka bo‘limini ochdim. Teshik koordinatalari va furnitura parametrlarini stanok fayliga chiqarishdan oldin tekshiring.';
+     if(openDetails(['cnc']))return 'CNC bo‘limini ochdim. Prisadka parametrlarini shu bo‘limdan tekshiring.';
+     return 'Prisadka bo‘limini topa olmadim.';
+   }
+   if(/(cnc|g.?code|stanok|rover)/.test(q)){
+     if(openDetails(['cnc']))return 'CNC bo‘limini ochdim. G-code yoki stanokka yuborishdan oldin postprocessor va stanok sozlamalarini tekshiring.';
+     if(openDetails(['prisadka']))return 'Prisadka/CNC sozlamalari joylashgan bo‘limni ochdim.';
+     return 'CNC bo‘limini topa olmadim.';
+   }
+   if(/(3d|uch o'lcham|modelni ko'r|sahnani ko'r)/.test(q)){
+     var b=document.querySelector('#bt button[data-t="3d"]');if(b){b.click();return '3D ko‘rinishiga o‘tdim.'}
+   }
+   if(/(hisob|narx|tannarx|smeta)/.test(q)){if(openDetails(['hisob-kitob']))return 'Hisob-kitob bo‘limini ochdim. Narxlarni material va furnitura qiymatlari bilan tekshiring.'}
+   if(/(modul|shkaf qo'sh|shkaf yarat)/.test(q)){if(openDetails(['modul qo‘shish']))return 'Modul qo‘shish bo‘limini ochdim. Kerakli modul turini tanlang.'}
+   if(/(material|rang|tekstura)/.test(q)){if(openDetails(['material','pbr']))return 'Material sozlamalari bo‘limini ochdim.'}
+   if(/(chizma|texnik chizma)/.test(q)){if(openDetails(['texnik chizmalar']))return 'Texnik chizmalar bo‘limini ochdim.'}
+   if(/(yordam|nima qila olasan|buyruq)/.test(q))return 'Men hozircha quyidagi amallarni bajara olaman:\n• LABEL PRO bo‘limini ko‘rsatish\n• Raskroy, prisadka/CNC, hisob-kitob, material va chizmalar bo‘limlarini ochish\n• 3D ko‘rinishga o‘tish\n• Loyihadagi modullar sonini ko‘rsatish\n\nMurakkab savollarga jonli AI javobi uchun server API ulanishi kerak.';
+   return 'Bu buyruqni hozircha aniq taniy olmadim. “Yordam” deb yozing — mavjud buyruqlar ro‘yxatini ko‘rsataman. Yangi funksiyani o‘zboshimchalik bilan ishga tushirmayman.';
+ }
+ function send(text){
+   var val=String(text==null?input.value:text).trim();if(!val)return;
+   addMsg(val,'user');input.value='';
+   var result=answer(val);if(result)addMsg(result,'bot');
+ }
+ document.getElementById('uc-ai-send').addEventListener('click',function(){send()});
+ input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();send()}});
+ document.getElementById('uc-ai-quick').addEventListener('click',function(e){var b=e.target.closest('button[data-q]');if(b)send(b.getAttribute('data-q'))});
+ function stopVoice(){if(recognition){try{recognition.stop()}catch(e){}}listening=false;mic.textContent='🎙';mic.setAttribute('aria-label','Ovozli buyruq')}
+ mic.addEventListener('click',function(){
+   var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+   if(!SR){addMsg('Bu brauzerda ovoz tanish funksiyasi mavjud emas. iPhone’da Safari ruxsatlarini tekshiring yoki buyruqni matn bilan kiriting.','bot');return}
+   if(listening){stopVoice();return}
+   try{
+     recognition=new SR();recognition.lang='uz-UZ';recognition.interimResults=false;recognition.maxAlternatives=3;recognition.continuous=false;
+     recognition.onstart=function(){listening=true;mic.textContent='■';note('Tinglayapman… Gapiring.')}
+     recognition.onresult=function(e){var best=e.results[0][0].transcript||'';input.value=best;send(best)}
+     recognition.onerror=function(e){addMsg('Ovoz tanish xatosi: '+(e.error||'noma’lum')+'. Mikrofon ruxsatini va internet/brauzer qo‘llovini tekshiring.','bot')}
+     recognition.onend=function(){listening=false;mic.textContent='🎙'}
+     recognition.start();
+   }catch(e){listening=false;mic.textContent='🎙';addMsg('Mikrofonni ishga tushirib bo‘lmadi. Brauzer ruxsatini tekshiring.','bot')}
+ });
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&panel.classList.contains('open'))closePanel()});
+})();
+</script>
+
 </body></html>
