@@ -5447,7 +5447,7 @@ function make(c){var A=window.__lpro,J=window.jspdf&&jspdf.jsPDF;
  var W=c.fmt==='custom'?c.w:+c.fmt.split('x')[0],H=c.fmt==='custom'?c.h:+c.fmt.split('x')[1];
  if(!(W>=40&&W<=210&&H>=25&&H<=297))return Promise.reject(new Error('O‘lcham noto‘g‘ri'));
  return (c.off.bar?Promise.resolve():barLib()).then(function(){
- var R=8,cv=document.createElement('canvas'),g=cv.getContext('2d'),o=W>=H?'l':'p',d=new J({unit:'mm',format:[W,H],orientation:o}),first=true,now=new Date().toLocaleString('ru-RU').slice(0,17),fs=Math.min(1.4,Math.max(.8,c.fs||1));
+ var R=12,cv=document.createElement('canvas'),g=cv.getContext('2d'),o=W>=H?'l':'p',d=new J({unit:'mm',format:[W,H],orientation:o}),first=true,now=new Date().toLocaleString('ru-RU').slice(0,17),fs=Math.min(1.4,Math.max(.8,c.fs||1));
  cv.width=W*R;cv.height=H*R;
  function clear(){g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.fillStyle=g.strokeStyle='#000';g.lineWidth=2/R;g.setLineDash([])}
  function tx(s,x,y,sz,max,al){g.font='bold '+sz+'px Arial';g.textAlign=al||'left';g.textBaseline='top';g.fillText(String(s),x,y,max)}
@@ -5456,34 +5456,36 @@ function make(c){var A=window.__lpro,J=window.jspdf&&jspdf.jsPDF;
  P.forEach(function(p,n){
   var x=null,hs=[],err='';try{x=A.cutOf(p)}catch(e){}try{if(x)hs=A.holes(p,x)||[]}catch(e){err='teshiklar o‘qilmadi';window.__lg&&__lg(e)}
   var dm=p.dim.split(' (')[0].split(' × ').map(Number).sort(function(a,b){return b-a}),L=x?+x.L:dm[0],Wd=x?+x.W:dm[1],T=x?+x.T:dm[2],fl=x&&x.fl||[0,0,0,0],pos=('00'+(n+1)).slice(-3);
-  var kt=[c.kf,c.kb,c.kl,c.kr].map(function(v){return v?v+' mm':'qalinlik kiritilmagan'}),nm=['pastki','yuqori','chap','o‘ng'];
-  var V={ord:'Buyurtma № '+c.ord,date:now,cli:c.cli&&'Mijoz: '+c.cli,prj:c.prj&&'Loyiha: '+c.prj,firm:c.firm,name:p.m.name+' · '+p.name,pos:'Poz. '+pos+' · '+p.id,size:L+' × '+Wd+' × '+T+' mm',mat:x&&x.mt||'',edge:x?'Kromka: '+([1,0,2,3].filter(function(i){return fl[i]}).map(function(i){return nm[i]+(c[['kf','kb','kl','kr'][i]]?' '+kt[i]:'')}).join(', ')||'yo‘q'):'Kromka: ma’lumot yo‘q',art:c.art&&'Art. '+c.art,stat:'Holat: '+A.ST[A.states()[A.key(p.code)]||0]};
   clear();g.save();g.scale(R,R);
-  function on(k){return V[k]&&!c.off[k]}
-  var q=qrcode(0,'M');q.addData(p.code);q.make();var qn=q.getModuleCount(),dot=Math.max(2,Math.floor(Math.min(H*.36,W*.27)*R/(qn+8))),qs=qn*dot/R,qx=W-qs-4*dot/R,qy=4*dot/R,i,j;
-  for(i=0;i<qn;i++)for(j=0;j<qn;j++)if(q.isDark(i,j))g.fillRect(qx+j*dot/R,qy+i*dot/R,dot/R,dot/R);
-  var tw=qx-3,head=c.order.filter(function(k){return/^(ord|date|cli|prj|firm)$/.test(k)&&on(k)}),rows=c.order.filter(function(k){return/^(name|pos|size|mat|edge|art|stat)$/.test(k)&&on(k)}),bar=c.off.bar?0:Math.max(5,H*.13),top=c.off.draw?H-bar-2:H*.46,rh=Math.min(3.4*fs,(top-1)/(Math.ceil(head.length/2)+rows.length||1)),y=.8;
-  head.forEach(function(k,i){tx(V[k],i%2?1+tw/2:1,y+Math.floor(i/2)*rh,rh*.82,tw/2-1)});y+=Math.ceil(head.length/2)*rh;line(0,y,tw+1,y);
-  rows.forEach(function(k,i){tx(V[k],1,y+.4+i*rh,rh*.85,tw)});
-  var bottom=H-bar-1,y0=Math.max(top,qs+2*qy)+.5,side=!c.off.holes&&W>=90&&hs.length?26:0,more=false,holes=c.off.holes?[]:hs;
-  var txt=holes.map(function(z,i){return(i+1)+') X'+Math.round(z.x*10)/10+' Y'+Math.round(z.y*10)/10+' Ø'+z.d+'×'+(z.th?'teshib':z.z)+(z.f==='H'?' chet':'')});
-  if(!c.off.draw){line(0,y0-.3,W,y0-.3);var two=holes.length>0,pw=(W-side)/(two?2:1),ah=bottom-y0;
-   function part(ox,withEdge){var mx=withEdge?7:4,my=4.2,s=Math.min((pw-2*mx)/L,(ah-2*my)/Wd),w=L*s,h=Wd*s,X=ox+(pw-w)/2,Y=y0+(ah-h)/2;
-    g.strokeRect(X,Y,w,h);
-    var dy=Y+h+3.2,dx=X-.8;line(X,dy,X+w,dy);line(dx,Y,dx,Y+h);[X,X+w].forEach(function(v){line(v,dy-.7,v,dy+.7);line(v-.5,dy+.5,v+.5,dy-.5)});[Y,Y+h].forEach(function(v){line(dx-.6,v,dx+.6,v);line(dx-.5,v+.5,dx+.5,v-.5)});
-    if(withEdge){g.lineWidth=.9;[[X,Y+h,X+w,Y+h],[X,Y,X+w,Y],[X,Y,X,Y+h],[X+w,Y,X+w,Y+h]].forEach(function(e,i){if(fl[i])line(e[0],e[1],e[2],e[3])});g.lineWidth=2/R;
-     var lb=function(i){return fl[i]?(c[['kf','kb','kl','kr'][i]]||'?')+' mm':'—'};
-     tx('Yuqori '+lb(1),X+w/2,Y-2.6,1.8,pw,'center');tx('Pastki '+lb(0)+'  ·  '+L,X+w/2,Y+h+.8,1.8,pw,'center');
-     [[2,'Chap ',X-3],[3,'O‘ng ',X+w+1.2]].forEach(function(a){g.save();g.translate(a[2],Y+h/2);g.rotate(-Math.PI/2);tx(a[1]+lb(a[0])+(a[0]===2?'  ·  '+Wd:''),0,0,1.8,ah,'center');g.restore()})}
-    else{holes.forEach(function(z,i){var hx=X+z.x*s,hy=Y+h-z.y*s;g.setLineDash(z.f==='H'?[.4,.3]:[]);g.beginPath();g.arc(hx,hy,Math.max(.4,z.d*s/2),0,7);g.stroke();g.setLineDash([]);if(holes.length<=20)tx(i+1,hx+.5,hy-1.7,1.5)});
-     tx('Prisadka · X→ Y↑',X+w/2,Y-2.6,1.8,pw,'center');tx(L+' × '+Wd,X+w/2,Y+h+.8,1.8,pw,'center')}}
-   part(0,true);if(two){line(pw,y0,pw,bottom);part(pw,false)}}
-  if(err)tx(err,1,bottom-2,2);
-  if(side&&!c.off.draw){var max=Math.floor((bottom-y0)/2.2);more=txt.length>max;txt.slice(0,more?max-1:max).forEach(function(t,i){tx(t,W-side+.5,y0+i*2.2,1.9,side-1)});if(more)tx('davomi keyingi betda',W-side+.5,y0+(max-1)*2.2,1.9,side-1)}else more=txt.length>0;
+  var k=Math.min(W/70,H/40),on=function(f){return !c.off[f]},join=function(a){return a.filter(Boolean).join(' · ')};
+  var q=qrcode(0,'M');q.addData(p.code);q.make();var qn=q.getModuleCount(),dot=Math.max(2,Math.floor(15*k*R/(qn+4))),qs=qn*dot/R,qx=W-qs-1.2*k,i,j;
+  for(i=0;i<qn;i++)for(j=0;j<qn;j++)if(q.isDark(i,j))g.fillRect(qx+j*dot/R,1.2*k+i*dot/R,dot/R,dot/R);
+  var tw=qx-2.5*k,y=.8*k,nm=['pastki','yuqori','chap','o‘ng'],th=[c.kf,c.kb,c.kl,c.kr];
+  function row(s,h){if(s){tx(s,1*k,y,h*k,tw);y+=(h+.4)*k}}
+  row(join([on('ord')&&'№ '+c.ord,on('cli')&&c.cli]),2.5);
+  row(join([on('prj')&&c.prj,on('firm')&&c.firm,on('date')&&now.slice(0,10)+now.slice(10)]),1.9);
+  line(0,y,tw+1.5*k,y);y+=.5*k;
+  row(join([on('pos')&&pos,on('name')&&p.name,on('name')&&p.m.name]),2.6);
+  row(on('size')&&L+' × '+Wd+' × '+T,3.8);
+  row(join([on('mat')&&x&&x.mt,on('art')&&c.art,on('stat')&&W>=90&&A.ST[A.states()[A.key(p.code)]||0]]),2.1);
+  row(on('edge')&&(x?'Kromka: '+([1,0,2,3].filter(function(i){return fl[i]}).map(function(i){return nm[i]+(th[i]?' '+th[i]:'')}).join(', ')||'yo‘q'):'Kromka: ma’lumot yo‘q'),2.1);
+  var bar=c.off.bar?0:4.5*k,y0=Math.max(y,qs+2.4*k)+.3*k,bottom=H-bar-.8*k,holes=c.off.holes?[]:hs;
+  var bad=holes.filter(function(z){return z.x<0||z.y<0||z.x>L+.01||z.y>Wd+.01}).length;
+  line(0,y0,W,y0);
+  var aw=holes.length?W*.52:W;
+  if(!c.off.draw){var s=Math.min((aw-7*k)/L,(bottom-y0-4.4*k)/Wd),w=L*s,h=Wd*s,X=4.5*k+(aw-7*k-w)/2,Y=y0+1*k;
+   g.strokeRect(X,Y,w,h);g.lineWidth=.8*k;[[X,Y+h,X+w,Y+h],[X,Y,X+w,Y],[X,Y,X,Y+h],[X+w,Y,X+w,Y+h]].forEach(function(e,i){if(fl[i])line(e[0],e[1],e[2],e[3])});g.lineWidth=2/R;
+   holes.forEach(function(z,i){if(z.x<0||z.y<0||z.x>L+.01||z.y>Wd+.01)return;g.beginPath();g.arc(X+z.x*s,Y+h-z.y*s,.45*k,0,7);g.stroke()});
+   tx(L,X+w/2,Y+h+.9*k,2.1*k,w,'center');g.save();g.translate(X-1.7*k,Y+h/2);g.rotate(-Math.PI/2);tx(Wd,0,-1.1*k,2.1*k,h+2*k,'center');g.restore()}
+  if(err)tx(err,aw,y0+.5*k,1.8*k,W-aw);
+  if(holes.length){var lx=aw+.3*k,ly=y0+.5*k;
+   if(bad){g.fillRect(lx,ly,W-lx,2.5*k);g.fillStyle='#fff';tx('! '+bad+' teshik detaldan tashqarida',lx+.3*k,ly+.2*k,1.9*k,W-lx-.6*k);g.fillStyle='#000';ly+=2.8*k}
+   var rowsN=Math.max(1,Math.floor((bottom-ly)/(1.95*k))),cap=rowsN*2,cw=(W-lx)/2,cut=holes.length>cap,num=function(v){return Math.round(v*10)/10};
+   holes.slice(0,cut?cap-1:cap).forEach(function(z,i){tx(num(z.x)+';'+num(z.y)+' Ø'+z.d+'×'+(z.th?'T':z.z)+(z.f==='H'?' ch':''),lx+Math.floor(i/rowsN)*cw,ly+(i%rowsN)*1.95*k,1.75*k,cw-.4*k)});
+   if(cut)tx('+'+(holes.length-cap+1)+' ta sig‘madi',lx+cw,ly+(rowsN-1)*1.95*k,1.75*k,cw)}
   g.restore();
   if(bar){var bc=document.createElement('canvas');JsBarcode(bc,p.id+'-'+pos,{format:'CODE128',width:2,height:60,displayValue:false,margin:20});g.imageSmoothingEnabled=false;var bw=Math.min(bc.width,cv.width-16);g.drawImage(bc,(cv.width-bw)/2,(H-bar-.5)*R,bw,bar*R)}
   page();
-  if(more){var per=Math.max(1,Math.floor((H-6)/3)),col=W>=70?2:1,i0;for(i0=0;i0<txt.length;i0+=per*col){clear();g.save();g.scale(R,R);tx(p.id+' · '+p.name+' · teshiklar',1.5,1,2.6,W-3);txt.slice(i0,i0+per*col).forEach(function(t,i){tx(t,1.5+Math.floor(i/per)*W/col,5+(i%per)*3,2.3,W/col-2)});g.restore();page()}}
  });
  dl('yorliq-pro-'+W+'x'+H+'.pdf',d.output('blob'));toast(P.length+' ta detal yorlig‘i tayyor')})}
 a.onclick=open})();
