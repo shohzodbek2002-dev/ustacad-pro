@@ -3057,6 +3057,18 @@ b('📦 Ombor',function(){var st=jget(KEY+'_stk'),k=Object.keys(st);info.innerHT
 b('Yopish',function(){stop();clear();box.style.display='none'});
 box.appendChild(bar);box.appendChild(vid);box.appendChild(info);document.body.appendChild(btn);document.body.appendChild(box);
 btn.onclick=function(){box.style.display='block';sync()};
+/* Fayl yuklash: QR rasmi yoki loyiha JSON */
+var fin=el('input','display:none');fin.type='file';fin.accept='image/*,.json,application/json';box.appendChild(fin);
+b('📂 Fayl yuklash (QR rasm / loyiha)',function(){fin.value='';fin.click()});
+fin.onchange=function(){var f=fin.files[0];if(!f)return;stop();
+ if(/\.json$/i.test(f.name)){var r=new FileReader();r.onload=function(){try{var j=JSON.parse(r.result);if(!j.mods||!window.__okMods(j.mods))throw 0;if(!confirm('Hozirgi loyiha fayldagisi bilan almashtiriladi. Davom etasizmi?'))return;saveNow();localStorage.setItem(KEY+'_before_cloud',localStorage.getItem(KEY)||'');j=window.__clean(j);['mods','next','price','cut','custom','set'].forEach(function(k){if(j[k]!=null)S[k]=j[k]});S.sel=null;saveNow();location.reload()}catch(e){toast('Bu UstaCAD loyiha fayli emas')}};r.readAsText(f);return}
+ var u=URL.createObjectURL(f),im=new Image();im.onload=function(){var k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;var x=c.getContext('2d');x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);var q=window.jsQR&&jsQR(x.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(q&&q.data)find(q.data);else toast('Rasmda QR kod topilmadi')};im.onerror=function(){toast('Fayl ochilmadi. Rasm yoki .json tanlang')};im.src=u};
+/* pastki qatordagi alohida bo'lim */
+setTimeout(function(){var bt=document.getElementById('bt');if(!bt)return;var tab=el('button','',"📁 Fayllar");tab.type='button';bt.appendChild(tab);
+ var det=[].filter.call(document.querySelectorAll('details'),function(d){var q=d.querySelector('summary');return q&&/eksport va import/i.test(q.textContent)})[0];if(det){det.open=true;box.appendChild(det)}
+ function place(){if(getComputedStyle(bt).display==='none'){btn.style.display='block';box.style.bottom='60px'}else{btn.style.display='none';box.style.bottom=(window.innerHeight-bt.getBoundingClientRect().top)+'px'}box.style.maxHeight='46vh'}
+ [].forEach.call(bt.querySelectorAll('button'),function(x){if(x!==tab)x.addEventListener('click',function(){stop();clear();box.style.display='none';tab.style.color=''})});
+ tab.onclick=function(){place();box.style.display='block';tab.style.color='#d38c50';sync()};window.addEventListener('resize',place);place()},800);
 window.UCSL={parts:parts,find:find,add:function(){addMod(Object.keys(PRE)[0])}};
 }catch(e){console.error(e);window.__lg&&__lg(e)}})();
 
