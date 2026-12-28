@@ -11297,12 +11297,54 @@ function save_(){var p=window.__pro;p.save();p.commit();p.all()}
 function restore(){bind();var b=J(BK,null);if(!b||!window.__okMods(b))return show(['Zaxira yo‘q']);if(!confirm('Modullar zaxiradagi holatga qaytarilsinmi? Zaxiradan keyingi o‘zgarishlar yo‘qoladi.'))return;S.mods=b;S.sel=null;save_();run()}
 function server(){show(['Tekshirilmoqda…']);api('/ai/diag').then(function(d){show(['KV: '+d.kv,'AI ulangan: '+d.ai,'Telegram: '+d.telegram,'Oshxona testi: '+d.kitchen,'CORS cheklangan: '+d.cors])}).catch(function(e){show(['Server tekshirilmadi: '+(e.message==='skip'?'Telegram orqali oching':e.message)])})}
 function panel(){if(box){box.style.display='block';return}box=document.createElement('div');box.style.cssText='position:fixed;inset:0;z-index:100012;overflow:auto;background:var(--pn,#201d18);color:var(--tx,#efe9df);padding:calc(env(safe-area-inset-top,0px) + 12px) 12px calc(env(safe-area-inset-bottom,0px) + 12px)';
- var h=document.createElement('h3');h.textContent='USTACAD CONTROL CENTER';box.appendChild(h);
+ var h=document.createElement('h3');h.textContent='USTACAD CONTROL CENTER v3';box.appendChild(h);
  [['BARCHASINI TEKSHIRISH',run],['Faqat xatolar',function(){onlyBad=!onlyBad;show()}],['Server holati',server],['Xatolar tarixi',function(){var a=[];J(LOG,[]).forEach(function(h){a.push(new Date(h.vaqt).toLocaleString()+' — '+h.xatolar.length+' xato');h.xatolar.forEach(function(x){a.push('  ['+x.daraja+'] '+x.funksiya+': '+x.sabab)})});show(a.length?a:['Tarix bo‘sh'])}],['JSON saqlash',function(){if(!last)return show(['Avval tekshiring']);save(new Blob([JSON.stringify(last,null,2)],{type:'application/json'}),'ustacad-hisobot.json')}],['PDF saqlash',pdf],['Xavfsiz tuzatish',fix],['Zaxiradan tiklash',restore],['Yopish',function(){box.style.display='none'}]].forEach(function(a){var b=document.createElement('button');b.textContent=a[0];b.style.cssText='min-height:44px;margin:0 6px 6px 0;width:auto';b.onclick=a[1];box.appendChild(b)});
  out=document.createElement('pre');out.style.cssText='white-space:pre-wrap;font-size:12px';box.appendChild(out);document.body.appendChild(box);var h0=J(LOG,[])[0];show(h0?['Oxirgi tekshiruv: '+new Date(h0.vaqt).toLocaleString()]:null)}
 /* Telegramda faqat admin; Telegramsiz faqat lokal testlar */
 function open_(){api('/ai/status').then(function(s){if(s.admin)panel();else toast('Faqat administrator uchun')}).catch(function(e){if(e.message==='skip')panel();else{toast('Server javob bermadi: lokal rejim, faqat tekshirish');panel()}})}
-setTimeout(function(){var b=document.createElement('button');b.type='button';b.textContent='🛡 Nazorat';b.onclick=open_;var bt=document.getElementById('bt');if(bt&&getComputedStyle(bt).display!=='none')bt.appendChild(b);else{b.style.cssText='position:fixed;left:10px;bottom:180px;z-index:900;padding:10px;border-radius:10px';document.body.appendChild(b)}},1200);
+setTimeout(function(){var b=document.createElement('button');b.type='button';b.textContent='🛡 Nazorat v3';b.onclick=open_;var bt=document.getElementById('bt');if(bt&&getComputedStyle(bt).display!=='none')bt.appendChild(b);else{b.style.cssText='position:fixed;left:10px;bottom:180px;z-index:900;padding:10px;border-radius:10px';document.body.appendChild(b)}},1200);
+})();
+</script>
+<script id="uc_3dpro">
+(function(){
+var saved=[],mode=0,pick=false,sel=null,btn,pn,info,down=null;
+function U(){return window.__UC3}
+function draw(){var u=U();u.renderer.render(u.scene,u.cam)}
+function meshes(f){U().scene.traverse(function(g){var id=g.userData&&g.userData.id;if(id==null||!g.isGroup)return;g.traverse(function(o){if(o.isMesh)f(o,id)})})}
+function restore(){saved.forEach(function(s){if(s[0].material===s[2]){s[0].material=s[1]}s[2].dispose()});saved=[]}
+function swap(o,m){saved.push([o,o.material,m]);o.material=m}
+function apply(){restore();meshes(function(o){
+ if(o===sel)swap(o,new THREE.MeshBasicMaterial({color:0x33bbff}));
+ else if(mode===1)swap(o,new THREE.MeshBasicMaterial({color:0xd38c50,wireframe:true}));
+ else if(mode===2)swap(o,new THREE.MeshBasicMaterial({color:0x8899aa,transparent:true,opacity:.18,depthWrite:false}))});draw()}
+function reset(){if(!saved.length&&!pick)return;mode=0;pick=false;sel=null;restore();draw();if(info)info.textContent='';if(pn)pn.style.display='none'}
+function text(o,id){var m=(window.__pro.S.mods||[]).filter(function(x){return x.id===id})[0],d=o.userData;if(!m||!d.part)return'Bu element uchun detal ma’lumoti yo‘q';
+ var a=[d.part+' · '+m.name,'3D o‘lcham: '+(d.dim||'—')+' mm'];
+ try{var p={m:m,name:d.part,dim:d.dim},c=window.__lpro.cutOf(p);if(c){a.push('Raskroy: '+c.L+' × '+c.W+' × '+c.T+' mm, '+(c.mt||''));a.push('Kromka: '+(c.fl?c.fl.filter(Boolean).length+' tomon':'ma’lumot yo‘q'));a.push('Teshiklar: '+window.__lpro.holes(p,c).length+' ta')}else a.push('Raskroy ro‘yxatida aniq mos detal topilmadi')}catch(e){a.push('Qo‘shimcha ma’lumot o‘qilmadi')}
+ return a.join('\n')}
+function tap(ev){var u=U(),r=u.renderer.domElement.getBoundingClientRect(),ray=new THREE.Raycaster(),list=[],ids=[];
+ ray.setFromCamera({x:(ev.clientX-r.left)/r.width*2-1,y:-(ev.clientY-r.top)/r.height*2+1},u.cam);
+ meshes(function(o,id){if(o.visible&&o.userData.part){list.push(o);ids.push(id)}});
+ var h=ray.intersectObjects(list,false)[0];sel=h?h.object:null;apply();info.textContent=h?text(sel,ids[list.indexOf(sel)]):'Detalni bosing'}
+function center(){var u=U(),o=sel;if(!o){var id=u.sel;u.scene.traverse(function(g){if(g.isGroup&&g.userData&&g.userData.id===id&&id!=null)o=g})}
+ if(!o){info.textContent='Avval modul yoki detal tanlang';return}
+ var c=new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()),d=c.clone().sub(u.ctl.target);u.cam.position.add(d);u.ctl.target.copy(c);u.ctl.update();draw()}
+function keep(){var u=U();try{localStorage.setItem('uc_cam',JSON.stringify({p:u.cam.position.toArray(),t:u.ctl.target.toArray(),z:u.cam.zoom,o:!!u.cam.isOrthographicCamera}));info.textContent='Kamera saqlandi'}catch(e){info.textContent='Saqlanmadi'}}
+function load(){var u=U(),v=null;try{v=JSON.parse(localStorage.getItem('uc_cam'))}catch(e){}if(!v){info.textContent='Saqlangan kamera yo‘q';return}
+ if(v.o!==!!u.cam.isOrthographicCamera){info.textContent='Avval '+(v.o?'Ortografik':'Perspektiv')+' rejimga o‘ting';return}
+ u.cam.position.fromArray(v.p);u.ctl.target.fromArray(v.t);u.cam.zoom=v.z;u.cam.updateProjectionMatrix();u.ctl.update();draw()}
+function start(){var vp=document.getElementById('vp');if(!vp||!U()||!window.__pro)return;
+ var css='min-height:40px;margin:0 4px 4px 0;width:auto';
+ btn=document.createElement('button');btn.type='button';btn.textContent='👁 3D PRO';btn.style.cssText='position:absolute;right:10px;top:64px;z-index:20;'+css;
+ pn=document.createElement('div');pn.style.cssText='position:absolute;right:10px;top:110px;z-index:20;display:none;max-width:250px;max-height:55%;overflow:auto;padding:8px;border-radius:10px;background:var(--pn,#222);color:var(--tx,#eee)';
+ [['Oddiy',function(){mode=0;sel=null;apply()}],['Wireframe',function(){mode=1;apply()}],['X-Ray',function(){mode=2;apply()}],['Detal tanlash',function(){pick=!pick;sel=null;apply();info.textContent=pick?'Detalni bosing':''}],['Markazga olish',center],['Kamerani saqlash',keep],['Kamerani tiklash',load],['Yopish',function(){reset();pn.style.display='none'}]].forEach(function(a){var b=document.createElement('button');b.type='button';b.textContent=a[0];b.style.cssText=css;b.onclick=a[1];pn.appendChild(b)});
+ info=document.createElement('div');info.style.cssText='white-space:pre-line;font-size:12px';pn.appendChild(info);
+ btn.onclick=function(){pn.style.display=pn.style.display==='none'?'block':'none'};vp.appendChild(btn);vp.appendChild(pn);
+ var cv=U().renderer.domElement;cv.addEventListener('pointerdown',function(e){down=[e.clientX,e.clientY]});
+ cv.addEventListener('pointerup',function(e){if(pick&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<8)setTimeout(function(){tap(e)},30);down=null});
+ /* boshqa tugma bosilsa (eksport, saqlash, tahrirlash) asl materiallar avval qaytariladi */
+ document.addEventListener('click',function(e){if(e.target!==cv&&e.target!==btn&&!pn.contains(e.target))reset()},true)}
+setTimeout(start,1000);
 })();
 </script>
 </body></html>
