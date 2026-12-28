@@ -11204,7 +11204,7 @@ function cfg(){return window.USTACAD_TG||{}}
 function api(path,data){var url=String(cfg().AI_URL||'').replace(/\/+$/,''),init=window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData;
  if(!url)return Promise.reject(new Error('AI server manzili (AI_URL) sozlanmagan'));
  if(!init)return Promise.reject(new Error('Ilovani Telegram bot orqali oching'));
- return fetch(url+path,{method:'POST',body:JSON.stringify(Object.assign({initData:init},data))}).then(function(r){return r.json().then(function(j){if(!r.ok){var e=new Error(j.error||'Server xatosi');e.status=j.status;throw e}return j})})}
+ return fetch(url+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({initData:init},data))}).then(function(r){return r.json().then(function(j){if(!r.ok){var e=new Error(j.error||'Server xatosi');e.status=j.status;throw e}return j})})}
 function el(t,h,p,f){var e=document.createElement(t);e.textContent=h;if(t==='button'){e.style.cssText='min-height:44px;margin:4px 4px 0 0;width:auto';e.onclick=f}p.appendChild(e);return e}
 function close(){clearInterval(poll);if(wall)wall.remove();wall=null}
 function sheet(){close();wall=el('div','',document.body);wall.id='ai_wall';wall.style.cssText='position:fixed;inset:0;z-index:100011;overflow:auto;background:var(--pn,#201d18);color:var(--tx,#efe9df);padding:calc(env(safe-area-inset-top,0px) + 16px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)';return wall}
@@ -11213,6 +11213,7 @@ function paywall(s,done){var w=sheet();el('h3','⭐ AI Assistant PRO',w);
  if(s.expired)el('p','Pro muddati tugagan.',w).style.fontWeight='700';
  el('p','To‘lov: '+(cfg().PRO_PRICE||'narxni administratordan so‘rang')+'. Administratorga yozing, to‘lov qiling va ID raqamingizni yuboring: '+s.id+'. Tasdiqlangach bu oyna o‘zi yopiladi.',w);
  var c=String(cfg().PRO_CONTACT||'');if(/^@\w+$/.test(c))el('button','✉️ '+c+' ga yozish',w,function(){var u='https://t.me/'+c.slice(1),T=window.Telegram&&Telegram.WebApp;if(T&&T.openTelegramLink)T.openTelegramLink(u);else window.open(u,'_blank')});
+ el('button','📨 Pro so‘rovini adminga yuborish',w,function(){var b=this;b.disabled=true;b.textContent='Yuborilmoqda…';api('/ai/request').then(function(j){el('p',j.message||'So‘rov yuborildi',w)}).catch(function(e){el('p','Xato: '+e.message,w)}).finally(function(){b.disabled=false;b.textContent='📨 Pro so‘rovini adminga yuborish'})});
  function re(){api('/ai/status').then(function(n){if(n.allowed&&wall===w){close();toast('AI Assistant PRO ochildi ✅');done()}}).catch(function(e){window.__lg&&__lg(e)})}
  el('button','🔄 Qayta tekshirish',w,re);el('button','Yopish',w,close);poll=setInterval(re,10000)}
 function adminUI(){var w=sheet();el('h3','AI Pro boshqaruvi',w);
@@ -11220,11 +11221,14 @@ function adminUI(){var w=sheet();el('h3','AI Pro boshqaruvi',w);
  var id=inp('Foydalanuvchi Telegram ID',''),days=inp('Muddat (kun)','30'),out;
  function run(d){api('/ai/admin',d).then(function(j){out.textContent=d.op==='required'?'Pro talabi: '+(j.required?'YOQILGAN':'O‘CHIRILGAN'):j.user&&j.user.until>Date.now()?'Pro faol: '+new Date(j.user.until).toLocaleString('ru-RU')+' gacha':j.user&&j.user.revoked?'Pro bekor qilingan':'Pro yo‘q yoki muddati tugagan'}).catch(function(e){out.textContent=e.message})}
  [['Pro berish / uzaytirish','grant'],['Bekor qilish','revoke'],['Holatni tekshirish','check']].forEach(function(a){el('button',a[0],w,function(){if(a[1]!=='revoke'||confirm('Pro bekor qilinsinmi?'))run({op:a[1],target:id.value,days:+days.value})})});
+ el('button','📊 Pro statistikasi',w,function(){out.textContent='Yuklanmoqda…';api('/ai/admin',{op:'stats'}).then(function(j){out.textContent='Pro yozuvlari: '+j.users+' | Faol Pro: '+j.active+' | Muddati tugagan: '+j.expired+' | Bekor qilingan: '+j.revoked+' | Bugungi AI so‘rovlari: '+j.requestsToday+(j.partial?' | Hisob qisman (10 000 yozuv chegarasi)':'')}).catch(function(e){out.textContent=e.message})});
  el('button','Pro talabini yoqish',w,function(){run({op:'required',value:true})});el('button','Pro talabini o‘chirish',w,function(){run({op:'required',value:false})});
  el('button','Yopish',w,close);out=el('p','',w)}
 function attach(){var t=document.getElementById('ai_t'),box=t&&t.closest('details');if(!t)return;
  var root=box||t.parentNode.parentNode,head=box&&box.querySelector('summary');
+ function showStatus(s){var n=document.getElementById('ai_pro_status');if(!n){n=document.createElement('div');n.id='ai_pro_status';n.style.cssText='margin:8px 0;padding:9px 11px;border:1px solid var(--bd);border-radius:9px;font-size:12px';if(head&&head.parentNode===root)root.insertBefore(n,head.nextSibling);else root.insertBefore(n,root.firstChild)}var t=s.admin?'Administrator — AI Assistant ochiq':!s.required?'Pro talabi o‘chiq — AI Assistant ochiq':s.active?'AI Assistant PRO faol — '+new Date(s.until).toLocaleDateString('uz-UZ')+' gacha':s.expired?'Pro muddati tugagan':'Pro obunasi kerak';n.textContent='⭐ '+t}
  function gate(done){api('/ai/status').then(function(s){
+   showStatus(s);
    if(s.admin&&!document.getElementById('ai_adm'))el('button','⚙ Pro boshqaruvi',root,adminUI).id='ai_adm';
    if(s.allowed)done();else{if(box)box.open=false;paywall(s,done)}}).catch(function(e){if(box)box.open=false;toast(e.message)})}
  if(head)head.addEventListener('click',function(ev){if(box.open)return;ev.preventDefault();gate(function(){box.open=true})})}
