@@ -11305,6 +11305,19 @@ function open_(){api('/ai/status').then(function(s){if(s.admin)panel();else toas
 setTimeout(function(){var b=document.createElement('button');b.type='button';b.textContent='🛡 Nazorat v3';b.onclick=open_;var bt=document.getElementById('bt');if(bt&&getComputedStyle(bt).display!=='none')bt.appendChild(b);else{b.style.cssText='position:fixed;left:10px;bottom:180px;z-index:900;padding:10px;border-radius:10px';document.body.appendChild(b)}},1200);
 })();
 </script>
+<style id="uc_compact">
+@media(max-width:800px){
+header{flex-wrap:nowrap;overflow-x:auto;gap:5px;padding:4px 8px;scrollbar-width:none;flex:none}
+header::-webkit-scrollbar{display:none}
+header>*{flex:none;white-space:nowrap}
+header h1{font-size:15px;margin:0}
+header button,header select{min-height:34px;padding:4px 9px;font-size:13px}
+header select{width:auto}
+#views{left:6px;top:6px;max-width:calc(100% - 12px)}
+#views button{min-height:32px;padding:4px 9px;border-radius:9px}
+main>aside,#tree{height:34%}
+}
+</style>
 <script id="uc_3dpro">
 (function(){
 var saved=[],mode=0,pick=false,sel=null,btn,pn,info,down=null;
@@ -11335,11 +11348,11 @@ function load(){var u=U(),v=null;try{v=JSON.parse(localStorage.getItem('uc_cam')
  u.cam.position.fromArray(v.p);u.ctl.target.fromArray(v.t);u.cam.zoom=v.z;u.cam.updateProjectionMatrix();u.ctl.update();draw()}
 function start(){var vp=document.getElementById('vp');if(!vp||!U()||!window.__pro)return;
  var css='min-height:40px;margin:0 4px 4px 0;width:auto';
- btn=document.createElement('button');btn.type='button';btn.textContent='👁 3D PRO';btn.style.cssText='position:absolute;right:10px;top:64px;z-index:20;'+css;
- pn=document.createElement('div');pn.style.cssText='position:absolute;right:10px;top:110px;z-index:20;display:none;max-width:250px;max-height:55%;overflow:auto;padding:8px;border-radius:10px;background:var(--pn,#222);color:var(--tx,#eee)';
+ btn=document.createElement('button');btn.type='button';btn.textContent='👁 3D PRO';btn.style.cssText='font-weight:700';
+ pn=document.createElement('div');pn.style.cssText='position:absolute;right:8px;top:48px;z-index:20;display:none;max-width:250px;max-height:55%;overflow:auto;padding:8px;border-radius:10px;background:var(--pn,#222);color:var(--tx,#eee)';
  [['Oddiy',function(){mode=0;sel=null;apply()}],['Wireframe',function(){mode=1;apply()}],['X-Ray',function(){mode=2;apply()}],['Detal tanlash',function(){pick=!pick;sel=null;apply();info.textContent=pick?'Detalni bosing':''}],['Markazga olish',center],['Kamerani saqlash',keep],['Kamerani tiklash',load],['Yopish',function(){reset();pn.style.display='none'}]].forEach(function(a){var b=document.createElement('button');b.type='button';b.textContent=a[0];b.style.cssText=css;b.onclick=a[1];pn.appendChild(b)});
  info=document.createElement('div');info.style.cssText='white-space:pre-line;font-size:12px';pn.appendChild(info);
- btn.onclick=function(){pn.style.display=pn.style.display==='none'?'block':'none'};vp.appendChild(btn);vp.appendChild(pn);
+ btn.onclick=function(){pn.style.display=pn.style.display==='none'?'block':'none'};var v=document.getElementById('views');if(v)v.insertBefore(btn,v.firstChild);else vp.appendChild(btn);vp.appendChild(pn);
  var cv=U().renderer.domElement;cv.addEventListener('pointerdown',function(e){down=[e.clientX,e.clientY]});
  cv.addEventListener('pointerup',function(e){if(pick&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<8)setTimeout(function(){tap(e)},30);down=null});
  /* boshqa tugma bosilsa (eksport, saqlash, tahrirlash) asl materiallar avval qaytariladi */
