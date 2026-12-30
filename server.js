@@ -749,19 +749,27 @@ function dupUpdate(id) {
 
 function createApp(cfg) {
   const hits = new Map();
-  function limited(ip) {
+  function limited(ip, max) {
     const now = Date.now(), w = hits.get(ip) || [];
     const recent = w.filter(t => now - t < 60000); recent.push(now); hits.set(ip, recent);
     if (hits.size > 5000) { // hammasini tozalash o'rniga faqat eskirganlari o'chiriladi (aks holda IP ko'paytirib limitni nolga tushirish mumkin edi)
       for (const [k, v] of hits) if (!v.length || now - v[v.length - 1] > 60000) hits.delete(k);
       if (hits.size > 20000) hits.clear();
     }
-    return recent.length > cfg.rate;
+    if (recent.length > (max || cfg.rate) + 1) recent.pop(); // bitta IP yozuvi cheksiz o'smasin
+    return recent.length > (max || cfg.rate);
   }
   function clientIp(req) {
     const xf = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean);
     if (xf.length) return cfg.trustHops > 0 ? xf[Math.max(0, xf.length - cfg.trustHops)] : xf[0];
     return req.socket.remoteAddress || '?';
+  }
+  /* TRUST_PROXY_HOPS sozlanmaganda birinchi X-Forwarded-For qiymatini mijoz o'zi yozishi mumkin.
+     Shuning uchun proksi qo'shgan oxirgi manzilga ham umumiy (20 barobar) chegara qo'yiladi. */
+  function spoofFlood(req) {
+    if (cfg.trustHops > 0) return false;
+    const xf = String(req.headers['x-forwarded-for'] || '').split(',').map(x => x.trim()).filter(Boolean);
+    return xf.length > 0 && limited('last:' + xf[xf.length - 1], cfg.rate * 20);
   }
   let busy = 0; // bir vaqtda katta fayl qabul qilish soni (xotira: har biri ~maxBytes)
   async function slot(fn) {
@@ -878,7 +886,7 @@ function createApp(cfg) {
         return res.end();
       }
       const url = new URL(req.url, 'http://x'); const p = url.pathname.replace(/\/+$/, '') || '/';
-      if (p !== '/tg-hook' && limited(ip)) throw new HttpErr(429, 'Juda ko\'p so\'rov');
+      if (p !== '/tg-hook' && (spoofFlood(req) || limited(ip))) throw new HttpErr(429, 'Juda ko\'p so\'rov');
       const routes = { '/tg-hook': ['POST'], '/': ['GET'], '/health': ['GET'], '/upload': ['GET', 'POST'], '/telegram': ['GET', 'POST'], '/pro': ['GET', 'POST'], '/models': ['POST'] };
       if (!routes[p]) throw new HttpErr(404, 'Topilmadi');
       if (!routes[p].includes(req.method)) { cors['Allow'] = routes[p].join(', '); throw new HttpErr(405, 'Usul ruxsat etilmagan'); }
