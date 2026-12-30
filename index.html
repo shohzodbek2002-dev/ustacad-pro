@@ -6069,7 +6069,7 @@ var AIP=[],AIX=null;$$('ai_r').onclick=function(){var q=$$('ai_t').value.trim();
  window.__aiPro.ask(q).then(function(r){var A=(r&&r.mods||[]).slice(0,12).filter(function(m){return PRE[m.k]&&m.k!=='oval'}).map(function(m){var c=function(v,a,b,d){v=+v;return isFinite(v)?Math.max(a,Math.min(b,Math.round(v))):d},P=PRE[m.k];return{k:m.k,o:{front:MATS[m.front]!==undefined?m.front:(P.front||'MDF krem'),body:MATS[m.body]!==undefined?m.body:'LDSP oq',y:c(m.y,0,2800,P.y),name:String(m.name||P.name).slice(0,30),w:c(m.w,300,2400,P.w),h:c(m.h,200,2600,P.h),d:c(m.d,200,800,P.d),doors:c(m.doors,0,4,P.doors),drawers:c(m.drawers,0,6,P.drawers),shelves:c(m.shelves,0,8,P.shelves)}}});
    AIP=A;AIX=r&&r.extra||null;$$('ai_o').innerHTML=A.length?A.map(function(a){return e2(a.o.name)+' — '+a.o.w+'×'+a.o.h+'×'+a.o.d+', eshik '+a.o.doors+', tortma '+a.o.drawers+', polka '+a.o.shelves}).join('<br>')+(AIX?(AIX.fridge?'<br>Xolodilnik: '+(AIX.fridge==='left'?'chapda':'o‘ngda'):'')+AIX.cuts.map(function(k){return'<br>'+(k.t==='plita'?'Gaz plita':'Moyka')+': chapdan '+(+k.off)+' mm'}).join(''):''):(r&&r.edited?(AIPEND?'Hali bajarilmadi. Tekshirib tasdiqlang:':'Natija:'):'Taklif chiqmadi, boshqacha yozib ko‘ring.');(r&&r.warnings||[]).forEach(function(t){$$('ai_o').innerHTML+='<br>⚠ '+e2(t)});if(AIPEND)$$('ai_a').textContent='O‘zgarishni tasdiqlash';$$('ai_a').style.display=A.length||AIPEND?'':'none'}).catch(function(e){$$('ai_o').textContent='Xato: '+((e&&e.message)||e&&e.code||'noma\'lum')})};
 var AIPEND=null;
-window.__editRun=function(q){AIPEND=null;if(!S.mods.length)return[];var c=((S.set.ct||{}).cut||[]).map(function(k){return{off:k.x,w:k.w}}),base=JSON.stringify(S.mods),next=JSON.parse(base),n=__cmd.edit(next,q,c),L={w:'eni',x:'o‘rni',doors:'eshik',drawers:'tortma',front:'fasad',body:'korpus',ftype:'fasad turi',alc:'profil rangi',gfill:'oyna'},diff=[];
+window.__editRun=function(q){AIPEND=null;if(!S.mods.length)return[];var c=((S.set.ct||{}).cut||[]).map(function(k){return{off:k.x,w:k.w}}),base=JSON.stringify(S.mods),next=JSON.parse(base),n=__cmd.edit(next,q,c),L={w:'eni',d:'chuqurlik',x:'o‘rni',doors:'eshik',drawers:'tortma',front:'fasad',body:'korpus',ftype:'fasad turi',alc:'profil rangi',gfill:'oyna'},diff=[];
  next.forEach(function(m,i){var o=S.mods[i],a=[];Object.keys(L).forEach(function(k){if(o[k]!==m[k])a.push(L[k]+': '+(o[k]===undefined?'—':o[k])+' → '+(m[k]===undefined?'—':m[k]))});if(a.length)diff.push(m.name+' — '+a.join(', '))});
  if(diff.length){AIPEND={base:base,next:next};return n.concat(diff)}return n.length?n.concat('Loyihada o‘zgarish yo‘q'):[]};
 $$('ai_a').onclick=function(){if(AIPEND){var P=AIPEND;AIPEND=null;this.style.display='none';this.textContent='Loyihaga qo‘shish';
@@ -11547,6 +11547,22 @@ c.edit=function(mods,q,cuts){var note=[],rest=[];parts(q).forEach(function(p){va
    runs.forEach(function(r){var x=r.left;r.m.forEach(function(m){if(!a.n||+String(m.name).split(' ')[1]===a.n){m.w=a.w;if(m.doors>0)m.doors=a.w>450?2:1;count++}m.x=Math.round(x+m.w/2);x+=m.w})})});
   note.push(count?count+' ta modul eni '+a.w+' mm. Muzlatgich va plita/moyka joyini tekshiring':'Bunday modul topilmadi')});
  return rest.length?note.concat(ed(mods,rest.join(', '),cuts)):note};
+})();
+</script>
+<script>
+/* Chuqurlik (glubina) buyrug'i: "antresol chuqurligi 600 qil", "tepa gulibina 400 bo'lsin", "hamma modul chuqurligi 560 qil" */
+(function(){var c=window.__cmd,oe=c.isEdit,ed=c.edit,DW=/chuqur|g[uo]?li?u?bin|глубин/;
+function norm(p){return p.replace(/[‘’'`ʻʼ]/g,'')}
+function parse(p){var s=norm(p),v=s.match(/(?:^|\D)(\d{3,4})(?!\d)/),row=/antresol/.test(s)?'Antresol':/tepa|yuqori/.test(s)?'Tepa':/pastki/.test(s)?'Pastki':'';
+ if(!DW.test(s)||!v||!(row||/hamma|barcha/.test(s))||!/(qil|ozgartir|bolsin)/.test(s))return null;return{d:+v[1],row:row}}
+function parts(q){return c.pre(q).split(/[,.;\n]+/)}
+function creating(q){return /oshxona|garderob|komod|tumba|javon|uzunli/.test(norm(c.pre(q)))}
+c.isEdit=function(q){return(!creating(q)&&parts(q).some(parse))||oe(q)};
+c.edit=function(mods,q,cuts){var note=[],rest=[];parts(q).forEach(function(p){var a=creating(q)?null:parse(p);if(!a){rest.push(p);return}
+  if(a.d<200||a.d>800){note.push('Chuqurlik 200–800 mm bo‘lsin');return}
+  var n=0;mods.forEach(function(m){var k=String(m.name).split(' ')[0];if(a.row?k===a.row:/^(Pastki|Tepa|Antresol)$/.test(k)){m.d=a.d;n++}});
+  note.push(n?n+' ta modul chuqurligi '+a.d+' mm':'Bunday modul topilmadi')});
+ return rest.join('').trim()?note.concat(ed(mods,rest.join(', '),cuts)):note};
 })();
 </script>
 </body></html>
