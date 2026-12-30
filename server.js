@@ -91,6 +91,8 @@ async function kvCmd(cfg, cmd) {
 }
 async function pushRemote(cfg) {
   if (!remoteOn(cfg)) return false;
+  // Bulutdan hali o'qilmagan bo'lsa YOZILMAYDI: aks holda bo'sh holat bulutdagi Pro ro'yxatini o'chiradi. Avval tiklash qayta uriniladi.
+  if (!cfg.remoteReady) return restoreRemote(cfg);
   try { await kvCmd(cfg, ['SET', cfg.kvKey, JSON.stringify({ v: 2, pro: cfg.dynPro, trials: cfg.trials, refs: cfg.refs, users: cfg.users, extra: cfg.extra })]); return true; }
   catch (e) { console.error('Bulutga saqlanmadi:', e && e.message); return false; }
 }
@@ -98,7 +100,12 @@ function scheduleRemote() {
   if (!remoteOn(ACTIVE) || remoteTimer) return;
   remoteTimer = setTimeout(() => { remoteTimer = null; pushRemote(ACTIVE); }, 1500);
 }
-async function restoreRemote(cfg) {
+function restoreRemote(cfg) {
+  // bir vaqtda faqat bitta tiklash ishlaydi
+  if (!cfg.restoring) cfg.restoring = doRestore(cfg).finally(() => { cfg.restoring = null; });
+  return cfg.restoring;
+}
+async function doRestore(cfg) {
   if (!remoteOn(cfg)) { console.log('Bulut saqlash: o\'chiq (UPSTASH_* berilmagan) — Render\'da ma\'lumot yo\'qolishi mumkin!'); return false; }
   try {
     const raw = await kvCmd(cfg, ['GET', cfg.kvKey]);
@@ -107,6 +114,7 @@ async function restoreRemote(cfg) {
       persistAll(cfg);
       console.log('Bulutdan tiklandi: Pro ' + Object.keys(cfg.dynPro).length + ', foydalanuvchi ' + Object.keys(cfg.users).length);
     } else console.log('Bulutda ma\'lumot yo\'q — birinchi nusxa yuboriladi');
+    cfg.remoteReady = true;
     await pushRemote(cfg);
     return true;
   } catch (e) { console.error('Bulutdan tiklab bo\'lmadi:', e && e.message); return false; }
@@ -897,6 +905,7 @@ function start(cfg) {
   server.headersTimeout = Math.min(cfg.reqTimeout, 15000);
   server.keepAliveTimeout = 5000;
   const timers = [
+    setInterval(() => { if (remoteOn(cfg) && !cfg.remoteReady) restoreRemote(cfg); }, 30000),                // tiklash muvaffaqiyatsiz bo'lgan bo'lsa qayta urinish
     setInterval(() => flushUsers(cfg), 60000),                                                               // statistikani har daqiqada diskka yozish
     setInterval(() => reminderTick(cfg).catch((e) => console.error('Eslatma xatosi:', redact(cfg, e && e.message))), 6 * 3600e3), // Pro tugashi eslatmasi
     setInterval(() => cleanupUploads(cfg).catch(() => {}), 24 * 3600e3),                                      // eski fayllarni tozalash
