@@ -11572,6 +11572,7 @@ var KEYS={name:'nomi',w:'eni',h:'balandlik',d:'chuqurlik',x:'o‘rni',y:'poldan'
 function init(){
  var P=window.__pro,ta=document.getElementById('ai_t'),out=document.getElementById('ai_o');
  if(!P||!P.ai||!ta||!out)return;
+ var S0=P.S,need=false;S0.mods.forEach(function(m){(m.fit||[]).forEach(function(it){if(it.kind){tpl(it.kind);need=true}})});if(need)P.all();
  var S=P.S,A=P.ai,box=document.createElement('div'),pend=null,done=null,busy=false;
  function el(tag,text,parent,fn){var e=document.createElement(tag);e.textContent=text;if(fn){e.type='button';e.onclick=fn;e.style.cssText='min-height:44px;margin:6px 6px 0 0'}parent.appendChild(e);return e}
  var go=el('button','Loyihani tahrirlash',out.parentNode,ask);out.parentNode.insertBefore(go,out);out.parentNode.insertBefore(box,out);
@@ -11590,18 +11591,21 @@ function init(){
    if(Math.abs(A.x-B.x)<p.x+q.x-3&&Math.abs((A.z||0)-(B.z||0))<p.z+q.z-3&&A.y<B.y+B.h-3&&B.y<A.y+A.h-3)r[A.id+'-'+B.id]=A.name+' (#'+A.id+') va '+B.name+' (#'+B.id+')'})});
   return r;
  }
- /* furnitura modulning m.fit ro'yxatiga yoziladi; joylashuv taxminiy */
+ /* furnitura modulning m.fit ro'yxatiga yoziladi; joylashuv korpus ichida, taxminiy */
+ function tpl(kind){
+  var f=defs()[kind];if(!f)return;window.__FITGEO=window.__FITGEO||{};if(window.__FITGEO[f.n])return;
+  try{var g=UstaFurn.build(kind,{w:f.w,h:f.h,d:f.d});if(kind==='hinge'){g.rotation.x=-Math.PI/2;var o=new THREE.Group();o.add(g);g=o}window.__FITGEO[f.n]=g}catch(e){window.__lg&&__lg(e)}
+ }
  function addHw(m,kind,qty){
   var f=defs()[kind];if(!f)return;
-  var groups=(kind==='slide'||kind==='tandem')&&m.drawers?m.drawers:kind==='hinge'&&m.doors?m.doors:1,t=m.t||18;
-  window.__FITGEO=window.__FITGEO||{};
-  if(!window.__FITGEO[f.n])try{window.__FITGEO[f.n]=UstaFurn.build(kind,{w:f.w,h:f.h,d:f.d})}catch(e){window.__lg&&__lg(e)}
-  m.fit=(m.fit||[]).slice();
+  var rail=kind==='slide'||kind==='tandem',hinge=kind==='hinge';
+  var groups=rail&&m.drawers?m.drawers:hinge&&m.doors?m.doors:1,t=m.t||18;
+  tpl(kind);m.fit=(m.fit||[]).slice();
   for(var g=0;g<groups;g++)for(var i=0;i<qty;i++){
-   var side=i%2?1:-1,x=0,y=m.h*(i+1)/(qty+1),z=0,k=-1,iw=m.w-2*t;
-   if(kind==='slide'||kind==='tandem'){x=side*(iw/2-f.w/2);y=m.h*(g+.5)/groups;k=m.drawers?g:-1}
-   else if(kind==='hinge'){var dw=m.w/groups;x=-m.w/2+dw*(g+(g%2?1:0))+(g%2?-t-f.w/2:t+f.w/2);z=m.d/2-f.d/2}
-   m.fit.push({n:f.n,kind:kind,q:1,k:k,x:Math.round(x),y:Math.round(y),z:Math.round(z),ry:0,sx:.001,sy:.001,sz:.001,w:f.w,h:f.h,d:f.d});
+   var side=i%2?1:-1,x=0,y=m.h*(i+1)/(qty+1),z=0,k=-1,ry=0,sz=1,w=f.w||62,h=f.h||20,d=f.d||42;
+   if(rail){var L=Math.min(d,m.d-60);sz=L/d;d=L;x=side*(m.w/2-t-15);ry=side>0?180:0;y=m.h*(g+.5)/groups;z=-m.d/2+20+L/2;k=m.drawers?g:-1}
+   else if(hinge){var dw=m.w/groups,right=g%2;x=-m.w/2+dw*(g+right)+(right?-45:45);ry=right?180:0;z=m.d/2-22}
+   m.fit.push({n:f.n,kind:kind,q:1,k:k,x:Math.round(x),y:Math.round(y),z:Math.round(z),ry:ry,sx:.001,sy:.001,sz:.001*sz,w:w,h:h,d:d});
   }
  }
  function delHw(m,kind){
@@ -11685,6 +11689,38 @@ function init(){
  }
 }
 if(document.readyState==='complete')init();else window.addEventListener('load',init);
+})();
+</script>
+<script id="uc_dtc_catalog">
+/* DTC katalogi: modellar index.html yonidagi dtc/ papkasidan, faqat tanlanganda yuklanadi */
+(function(){
+var list=null,tries=0;
+var t=setInterval(function(){var inp=document.getElementById('m3_file');if(!inp){if(++tries>120)clearInterval(t);return}clearInterval(t);
+ var b=document.createElement('button');b.type='button';b.textContent='DTC furnitura katalogi';b.style.cssText='padding:14px;margin-top:8px;border:0;border-radius:10px;background:#cd8b52;color:#fff;font-weight:700';
+ inp.parentNode.insertBefore(b,inp);b.onclick=function(){open(inp)};},500);
+function el(tag,text,p){var e=document.createElement(tag);e.textContent=text;p.appendChild(e);return e}
+function open(inp){
+ var w=el('div','',document.body),css='display:block;width:100%;box-sizing:border-box;min-height:44px;margin-top:8px;padding:10px;border:1px solid #4a3f31;border-radius:9px;background:#2b241b;color:#efe9df;font:inherit;text-align:left';
+ w.style.cssText='position:fixed;inset:0;z-index:100012;overflow:auto;background:#1d1a16;color:#efe9df;padding:calc(env(safe-area-inset-top,0px) + 60px) 14px 30px';
+ el('button','Yopish',w).onclick=function(){w.remove()};
+ var cat=el('select','',w),q=el('input','',w),info=el('p','Katalog yuklanmoqda…',w),box=el('div','',w),busy=false;
+ q.placeholder='Artikul yoki nom bo‘yicha qidirish';[].forEach.call(w.querySelectorAll('button,select,input'),function(e){e.style.cssText=css});
+ function show(){
+  var s=q.value.toLowerCase(),found=list.filter(function(x){return(!cat.value||x.c===cat.value)&&x.n.toLowerCase().indexOf(s)>=0});
+  box.textContent='';info.textContent=found.length+' ta model'+(found.length>60?' (60 tasi ko‘rsatildi, qidiruvni aniqlashtiring)':'');
+  found.slice(0,60).forEach(function(x){var b=el('button',x.n+' ('+x.c+', '+x.mb+' MB)',box);b.style.cssText=css;b.onclick=function(){load(x)}});
+ }
+ function load(x){
+  if(busy)return;if(!window.DecompressionStream){info.textContent='Qurilmani yangilang (iOS 16.4 yoki yangiroq kerak).';return}
+  busy=true;info.textContent='Yuklanmoqda: '+x.n;w.scrollTop=0;
+  fetch('dtc/'+x.f).then(function(r){if(!r.ok)throw new Error('fayl topilmadi ('+r.status+')');return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).blob()})
+  .then(function(bl){var dt=new DataTransfer();dt.items.add(new File([bl],x.n.replace(/[\\\/:*?"<>|]/g,'_')+'.'+x.e));inp.files=dt.files;w.remove();inp.onchange()})
+  .catch(function(e){busy=false;info.textContent='Xato: '+e.message});
+ }
+ fetch('dtc/catalog.json').then(function(r){if(!r.ok)throw new Error('dtc papkasi topilmadi');return r.json()}).then(function(j){
+  list=j;el('option','Hamma turlar',cat).value='';j.map(function(x){return x.c}).filter(function(c,i,a){return a.indexOf(c)===i}).forEach(function(c){el('option',c,cat).value=c});
+  cat.onchange=q.oninput=show;show()}).catch(function(e){info.textContent='Xato: '+e.message});
+}
 })();
 </script>
 </body></html>
