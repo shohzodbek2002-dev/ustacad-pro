@@ -6154,6 +6154,16 @@ var undo=btn('↩ AI o‘zgarishini qaytarish',function(){
  if(!done||snap()!==done.after){say(['Keyin boshqa o‘zgarish bo‘lgan. «Orqaga» tugmasidan foydalaning.']);return}
  load(done.before);done=null;this.style.display='none';say(['Oldingi holat qaytarildi.'])});
 ok.style.display=no.style.display=undo.style.display='none';
+/* AI usta maslahati: faqat matnli javob, loyiha o'zgarmaydi */
+var kat=document.createElement('details');kat.innerHTML='<summary>Furnitura katalogi (usta maslahati uchun)</summary><label>Katalogdan kerakli qismni qo‘ying: model va o‘lchamlar<textarea id="ai_kat" rows="4" maxlength="8000"></textarea></label><label>yoki matnli fayl (.txt, .csv)<input id="ai_katf" type="file" accept=".txt,.csv,text/plain,text/csv"></label>';
+out.parentNode.insertBefore(kat,out);
+$$('ai_katf').onchange=function(){var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();r.onload=function(){var t=String(r.result);$$('ai_kat').value=t.slice(0,8000);if(t.length>8000)toast('Fayl uzun: faqat birinchi 8000 belgi olindi')};r.readAsText(f)};
+btn('🛠 Usta maslahati',function(){var q=$$('ai_t').value.trim();if(!q){toast('Avval yozing');return}
+ reset();AIPEND=null;AIP=[];$$('ai_a').style.display='none';undo.style.display='none';var my=seq,m=null;S.mods.forEach(function(x){if(x.id===S.sel)m=x});say(['AI o‘ylayapti...']);
+ window.__aiPro.expert({q:q,catalog:$$('ai_kat').value,module:m}).then(function(j){if(my!==seq)return;var a=String(j.answer||'').split('\n');
+  if(!j.hasCatalog)a.unshift('⚠ Katalog berilmagan: furnituraga oid o‘lchamlarga tayanmang.');
+  if(j.unverified&&j.unverified.length)a.push('','⚠ Manbada yo‘q sonlar (hisob yoki taxmin), tekshiring: '+j.unverified.join(', '));
+  say(a)}).catch(function(e){if(my===seq)say(['Xato: '+((e&&e.message)||'noma’lum')])})});
 $$('ai_r').addEventListener('click',function(){reset();undo.style.display='none'});
 /* eksport buyruqlari: mavjud tugmalar faqat foydalanuvchi bosganda ishlaydi, AI limiti sarflanmaydi */
 var xbox=document.createElement('div');row.appendChild(xbox);
@@ -11376,7 +11386,7 @@ function voice(b){var ta=document.getElementById('ai_t');
    fr.readAsDataURL(new Blob(parts))};
   rec.start();b.textContent='⏹ To‘xtatish';tm=setTimeout(function(){if(rec)rec.stop()},15000)
  }).catch(function(){asking=false;toast('Mikrofonga ruxsat berilmadi')})}
-window.__aiPro={ask:function(q){window.__aiQ=q;if(window.__editRun&&__cmd.isEdit(q)){var n=__editRun(q);return Promise.resolve({mods:[],edited:true,warnings:n.length?n:['O‘zgartiriladigan narsa topilmadi']})}return api('/ai/ask',{q:window.__cmd?__cmd.pre(q):q}).then(function(j){return j.result},function(e){if(e.status)paywall(e.status,function(){});throw e})},edit:function(p){return api('/ai/edit',p).catch(function(e){if(e.status&&typeof e.status==='object')paywall(e.status,function(){});throw e})},attach:attach};
+window.__aiPro={ask:function(q){window.__aiQ=q;if(window.__editRun&&__cmd.isEdit(q)){var n=__editRun(q);return Promise.resolve({mods:[],edited:true,warnings:n.length?n:['O‘zgartiriladigan narsa topilmadi']})}return api('/ai/ask',{q:window.__cmd?__cmd.pre(q):q}).then(function(j){return j.result},function(e){if(e.status)paywall(e.status,function(){});throw e})},edit:function(p){return api('/ai/edit',p).catch(function(e){if(e.status&&typeof e.status==='object')paywall(e.status,function(){});throw e})},expert:function(p){return api('/ai/expert',p).catch(function(e){if(e.status&&typeof e.status==='object')paywall(e.status,function(){});throw e})},attach:attach};
 attach();
 })();
 </script>
