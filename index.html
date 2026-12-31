@@ -6063,7 +6063,7 @@ $$('tk_r').onclick=function(){if(!need())return;var V=S.mods.filter(function(m){
  var op=S.set.open||[];(S.set.app||[]).forEach(function(a){if(!/plita|gaz panel/i.test(a.t))return;op.forEach(function(p){if(p.t==='deraza'&&Math.abs(a.x-p.x)<(a.w+p.w)/2+300){o+=W('Plita derazaga 300 mm dan yaqin');n++}})});
  $$('tk_o').innerHTML=n?o+'<p><b>'+n+' ta muammo topildi</b></p>':OK('Muammo topilmadi')};
 /* 2 AI yordamchi */
-mk('AI yordamchi','<label>Nima kerak? Yozing<textarea id="ai_t" rows="3" maxlength="400" placeholder="3 metr oshxona, yuvgich o‘rtada, tepada shkaflar"></textarea></label><div class="row"><button id="ai_r" class="pr">Taklif olish</button><button id="ai_a" style="display:none">Loyihaga qo‘shish</button></div><div id="ai_o"></div>');
+mk('AI yordamchi','<label>Nima kerak? Yozing<textarea id="ai_t" rows="5" maxlength="1500" placeholder="3 metr oshxona, yuvgich o‘rtada, tepada shkaflar"></textarea></label><div class="row"><button id="ai_r" class="pr">Taklif olish</button><button id="ai_a" style="display:none">Loyihaga qo‘shish</button></div><div id="ai_o"></div>');
 var AIP=[],AIX=null;$$('ai_r').onclick=function(){var q=$$('ai_t').value.trim();if(!q){toast('Avval yozing');return}
  $$('ai_o').textContent='AI o‘ylayapti...';AIP=[];AIX=null;AIPEND=null;$$('ai_a').textContent='Loyihaga qo‘shish';$$('ai_a').style.display='none';
  window.__aiPro.ask(q).then(function(r){var A=(r&&r.mods||[]).slice(0,12).filter(function(m){return PRE[m.k]&&m.k!=='oval'}).map(function(m){var c=function(v,a,b,d){v=+v;return isFinite(v)?Math.max(a,Math.min(b,Math.round(v))):d},P=PRE[m.k];return{k:m.k,o:{front:MATS[m.front]!==undefined?m.front:(P.front||'MDF krem'),body:MATS[m.body]!==undefined?m.body:'LDSP oq',y:c(m.y,0,2800,P.y),name:String(m.name||P.name).slice(0,30),w:c(m.w,300,2400,P.w),h:c(m.h,200,2600,P.h),d:c(m.d,200,800,P.d),doors:c(m.doors,0,4,P.doors),drawers:c(m.drawers,0,6,P.drawers),shelves:c(m.shelves,0,8,P.shelves)}}});
@@ -6136,13 +6136,13 @@ var row=$$('ai_r').parentNode,out=$$('ai_o');
 function btn(t,f){var b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=f;row.appendChild(b);return b}
 function reset(){seq++;pend=null;ok.style.display=no.style.display='none'}
 function say(a){out.innerHTML=a.map(e2).join('<br>')}
-btn('✏️ Loyihani tahrirlash',function(){
+var edit=btn('✏️ Loyihani tahrirlash',function(){
  var q=$$('ai_t').value.trim();if(!q){toast('Avval yozing');return}
  reset();AIPEND=null;AIP=[];$$('ai_a').style.display='none';undo.style.display='none';
  var my=seq,base=snap();say(['AI o‘ylayapti...']);
  window.__aiPro.edit({q:q,selected:S.sel,options:options(),project:project(),modules:S.mods.map(function(m){var r={id:m.id,type:m.type,open:!!m.open,hid:!!m.hid,lock:!!m.lock};F.forEach(function(k){if(m[k]!==undefined)r[k]=m[k]});return r})}).then(function(j){
   if(my!==seq)return;if(snap()!==base){say(['Loyiha o‘zgargan. Buyruqni qayta yuboring.']);return}
-  var p=plan(j.ops),a=[];if(j.question)a.push('❓ '+j.question);
+  var p=plan(j.ops),a=(j.reja||[]).map(function(t,i){return(i+1)+'. '+t});if(j.question)a.push('❓ '+j.question);
   if(p.lines.length){a.push('Hali bajarilmadi. Tekshirib tasdiqlang:');a=a.concat(p.lines);pend={base:base,p:p};ok.style.display=no.style.display=''}else if(!j.question)a.push('O‘zgarish topilmadi. Buyruqni aniqroq yozing.');
   if(j.dropped)a.push('⚠ '+j.dropped+' ta noto‘g‘ri amal olib tashlandi');
   say(a.concat(p.warn.map(function(w){return'⚠ '+w})))}).catch(function(e){if(my===seq)say(['Xato: '+((e&&e.message)||'noma’lum')])})});
@@ -6155,6 +6155,27 @@ var undo=btn('↩ AI o‘zgarishini qaytarish',function(){
  load(done.before);done=null;this.style.display='none';say(['Oldingi holat qaytarildi.'])});
 ok.style.display=no.style.display=undo.style.display='none';
 $$('ai_r').addEventListener('click',function(){reset();undo.style.display='none'});
+/* eksport buyruqlari: mavjud tugmalar faqat foydalanuvchi bosganda ishlaydi, AI limiti sarflanmaydi */
+var xbox=document.createElement('div');row.appendChild(xbox);
+function exportsFor(q){var r=[],add=function(c,id,t){if(c&&$$(id))r.push([id,t])},dx=/dxf/.test(q),sex=/sex/.test(q),asm=/yig'ish/.test(q),det=/detal[^,.]*chizma/.test(q),off=/taklif/.test(q),ct=/(stol usti|stoleshnitsa)[^,.]*(chizma|pdf)/.test(q),ov=/umumiy chizma/.test(q),rk=/raskroy/.test(q),drl=/teshik[^,.]*csv|cnc/.test(q);
+ add(dx,'x_dxf','Raskroy (DXF)');add(rk&&!dx&&!/excel/.test(q),'x_rskpdf','Raskroy (PDF)');add(sex,'x_shop','Sex uchun Excel');add(!sex&&/excel|xlsx/.test(q),'x_xlsx','Excel');add(drl,'x_drl','Teshiklar CSV');add(!drl&&/csv/.test(q),'x_csv','CSV jadval');add(/glb|3d model/.test(q),'x_glb','3D model (GLB)');
+ add(asm,'x_asm','Yig‘ish chizmalari');add(det,'x_pdp','Detal chizmalari');add(off,'x_off','Taklif (PDF)');add(ct,'ct_pdf','Stol usti chizmasi');add(ov,'x_ov','Umumiy chizma');
+ add(/pdf/.test(q)&&!(rk||asm||det||off||ct||ov),'x_pdf','PDF hujjat');return r}
+var run=edit.onclick;edit.onclick=function(){
+ var q=$$('ai_t').value.toLowerCase().replace(/[‘’ʻʼ`]/g,"'"),list=exportsFor(q),cnc=/g-?kod|g-?code|stanok|telegram/.test(q);xbox.innerHTML='';
+ var change=/\d{2,}|qo'sh|o'chir|almashtir|o'zgartir|sur(?!at)|yashir|qulfla|nusxala|balandli|rang|material|eshik|tortma|tokcha|ustama|chegirma/.test(q.replace(/3d/g,''));
+ if(!list.length&&!cnc){run();return}
+ if(change)run();else{reset();AIPEND=null;$$('ai_a').style.display='none';undo.style.display='none';say([])}
+ list.forEach(function(x){var b=document.createElement('button');b.type='button';b.textContent='⬇ '+x[1];b.onclick=function(){if(pend){toast('Avval o‘zgarishni tasdiqlang yoki rad eting');return}$$(x[0]).click()};xbox.appendChild(b)});
+ if(cnc){var n=document.createElement('p');n.textContent='G-kod, stanok va Telegramga yuborishni xavfsizlik uchun CNC oynasidan o‘zingiz bajaring.';xbox.appendChild(n)}};
+$$('ai_r').addEventListener('click',function(){xbox.innerHTML=''});
+/* loyiha bor bo'lsa, o'zgartirish buyrug'i AI tahririga yo'naltiriladi */
+var taklif=$$('ai_r').onclick;$$('ai_r').onclick=function(){
+ var s=$$('ai_t').value.toLowerCase().replace(/[‘’'`ʻʼ]/g,'');
+ var change=/ochir|olib tashla|ozgartir|almashtir|kengaytir|toraytir|kamaytir|oshir|pasaytir|kotar|qosh|nusxa|qulfla|yashir|убери|измени|замени|добавь|удали/.test(s)||(/fasad|korpus|modul/.test(s)&&/qil/.test(s));
+ var fresh=/yangi (loyiha|oshxona)|loyihala|oshxona (kerak|yasa|qil)/.test(s);
+ if(S.mods.length&&change&&!fresh){setTimeout(function(){edit.onclick()},0);return}
+ return taklif.apply(this,arguments)};
 })();
 /* 3 ergonomika */
 mk('Ergonomika tekshiruvi','<div class="g"><label>Ish bajaruvchi bo‘yi (sm)<input id="eg_b" type="number" value="170"></label></div><div class="row"><button id="eg_r" class="pr">Tekshirish</button></div><div id="eg_o"></div>');
@@ -11351,7 +11372,7 @@ function voice(b){var ta=document.getElementById('ai_t');
   rec.onstop=function(){off();b.disabled=true;b.textContent='⏳ Matnga o‘girilmoqda…';
    function done(){b.disabled=false;b.textContent='🎤 Ovoz'}
    var fr=new FileReader();fr.onerror=function(){done();toast('Ovoz o‘qilmadi')};
-   fr.onload=function(){var a=String(fr.result);api('/ai/voice',{audio:a.slice(a.indexOf(',')+1)}).then(function(j){ta.value=String(j.text||'').slice(0,400);toast('Matnni tekshiring, so‘ng «Taklif olish»ni bosing')}).catch(function(e){if(e.status)paywall(e.status,function(){});else toast(e.message)}).finally(done)};
+   fr.onload=function(){var a=String(fr.result);api('/ai/voice',{audio:a.slice(a.indexOf(',')+1)}).then(function(j){ta.value=String(j.text||'').slice(0,1500);toast('Matnni tekshiring, so‘ng «Taklif olish»ni bosing')}).catch(function(e){if(e.status)paywall(e.status,function(){});else toast(e.message)}).finally(done)};
    fr.readAsDataURL(new Blob(parts))};
   rec.start();b.textContent='⏹ To‘xtatish';tm=setTimeout(function(){if(rec)rec.stop()},15000)
  }).catch(function(){asking=false;toast('Mikrofonga ruxsat berilmadi')})}
