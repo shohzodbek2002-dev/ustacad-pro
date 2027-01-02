@@ -2434,9 +2434,9 @@ function box(g,w,h,d,x,y,z,m,name){
 function layout(m){
  if(m.type==='oval'){var OG=ovGeo(m),on=m.drawers>0?m.drawers:m.doors;if(m.drawers>0)return{kind:'dr',n:on,W:OG.Lf-4,Hh:(m.h-4)/on-2};return{kind:'do',n:on,W:(OG.Lf-2*(on+1))/Math.max(on,1),Hh:m.h-4}}
  var Z=zones(m),nd=Math.round(+m.drawers||0),n;
- if(nd>0&&!Z.D)return{kind:"dr",n:nd,W:m.w-4,Hh:(Z.Y1-Z.Y0)/nd-2,Hz:Z.Y1-Z.Y0,A:Z.A,D:null};
+ if(nd>0&&!Z.D)return{kind:"dr",n:nd,W:m.w-(+m.blind||0)-4,Hh:(Z.Y1-Z.Y0)/nd-2,Hz:Z.Y1-Z.Y0,A:Z.A,D:null};
  n=(m.mech==='lift'&&m.doors>0)?1:m.doors;
- return{kind:"do",n:n,W:(m.w-2*(n+1))/Math.max(n,1),Hh:Z.Y1-Z.Y0,Y0:Z.Y0,Y1:Z.Y1,A:Z.A,D:Z.D}
+ return{kind:"do",n:n,W:(m.w-(+m.blind||0)-2*(n+1))/Math.max(n,1),Hh:Z.Y1-Z.Y0,Y0:Z.Y0,Y1:Z.Y1,A:Z.A,D:Z.D}
 }
 function isOpen(a){var o=a.m.fx&&a.m.fx[a.i]&&a.m.fx[a.i].open;return(o===undefined||o===null)?!!a.m.open:o}
 function setA(a,v){if(a.ax==="r")a.p.rotation.y=v;else if(a.ax==="rx")a.p.rotation.x=v;else a.p.position.z=v}
@@ -2824,8 +2824,9 @@ function buildMod(m){if(m.type==='free')return buildFree(m);if(m.type==='vanity'
  var BK=new THREE.MeshStandardMaterial({color:0x9aa0a6,transparent:true,opacity:.5,metalness:.6,roughness:.3});for(si=0;si<m.basket;si++)box(g,w-2*t-30,120,d-80,0,t+70+si*170,15,BK,"Savat");
  if(m.rail>0){var ry=railY(m),rlen=w-2*t-6,cg=new THREE.Mesh(new THREE.CylinderGeometry(.0125,.0125,rlen/1000,20),HM);cg.rotation.z=Math.PI/2;cg.position.set(0,ry/1000,0);cg.castShadow=true;cg.userData.part="Kiyim quvuri";g.add(cg);
   [-1,1].forEach(function(sx){box(g,8,46,34,sx*(w/2-t-4),ry,0,HM,"Kiyim quvuri ushlagichi")})}
- var L=layout(m),a0=anim.length;
- for(i=0;i<L.n;i++){
+ var L=layout(m),a0=anim.length,bo=m.blindL?(+m.blind||0):0;
+  if(m.blind>0)box(g,m.blind-2,h-4,18,(m.blindL?-1:1)*(w/2-m.blind/2),h/2,d/2+10,F,'Falsh panel');
+  for(i=0;i<L.n;i++){
   var p=new THREE.Group(),Fi=F,fo=(m.fx||{})[i]||{};if(fo.mat&&MATS[fo.mat]!==undefined)Fi=matN(fo.mat,.45);var fm2=(fo.ft||fo.hd||fo.oy||fo.fr!=null)?Object.assign({},m,{ftype:fo.ft||(fo.oy?'oymali':m.ftype),handle:fo.hd||m.handle,oy:fo.oy||m.oy,fr:fo.fr!=null?fo.fr:m.fr}):m;
   if(L.kind==="dr"){
    var cy=2+(i+.5)*(L.Hz||(h-4))/L.n;p.position.set(0,cy/1000,(d/2+ft/2)/1000);
@@ -2837,7 +2838,7 @@ function buildMod(m){if(m.type==='free')return buildFree(m);if(m.type==='vanity'
   }else if(m.mech==='lift'){
    p.position.set(0,(L.Y1!=null?L.Y1:h-2)/1000,(d/2+ft/2)/1000);fasad(p,L.W,L.Hh,0,-L.Hh/2,Fi,fm2,"Eshik");handle(p,fm2,0,-L.Hh+30,'h');anim.push({p:p,ax:"rx",a:0,b:-1.75,m:m,i:i})
   }else{
-   var left=hingeLeft(m,i,L.n),cx=-w/2+2+i*(L.W+2)+L.W/2,hx=left?cx-L.W/2:cx+L.W/2,s=left?1:-1;
+   var left=hingeLeft(m,i,L.n),cx=-w/2+bo+2+i*(L.W+2)+L.W/2,hx=left?cx-L.W/2:cx+L.W/2,s=left?1:-1;
    p.position.set(hx/1000,(L.Y0!=null?(L.Y0+L.Hh/2):h/2)/1000,(d/2+HG.gap/2)/1000);var dn0=p.children.length;
    fasad(p,L.W,L.Hh,s*L.W/2,0,Fi,fm2,"Eshik");handle(p,fm2,s*(L.W-30),hy(m,L.Hh),'v');dShift(p,dn0,ft/2+HG.gap/2);try{hingeSet(p,g,s,L.Hh,L.W,t,ft,Math.abs(hx-(left?-w/2+2:w/2-2))<1)}catch(e){window.__lg&&__lg(e)}
    anim.push({p:p,ax:"r",a:0,b:(left?-1:1)*oaRad(m),m:m,i:i})
@@ -3434,8 +3435,8 @@ function partsRaw(m){if(m.type==='free')return freeParts(m);if(m.type==='vanity'
  if(m.tp){add("Usti planka (old)",w-2*t,tpW(m),t,1,m.body,[1,0,0,0],"k");add("Usti planka (orqa)",w-2*t,tpW(m),t,1,m.body,[0,0,0,0],"k")}else add("Usti",m.sb?w:w-2*t,d,t,1,m.body,[1,0,0,0],"k");
  add("Tokcha",w-2*t,d-20,t,m.shelves,m.body,[1,0,0,0],"k");
  add("Poyabzal tokchasi",w-2*t,d-60,t,m.shoes,m.body,[1,0,0,0],"k");
- add("Orqa devor",w-2*t,h-2*t,4,1,"HDF",[0,0,0,0],"h");
- var cnt={};for(var fi=0;fi<L.n;fi++){var fo0=(m.fx||{})[fi]||{},fm0=(fo0.mat||m.front)+'\u00a6'+(fo0.ft||m.ftype||'oddiy');cnt[fm0]=(cnt[fm0]||0)+1}
+ add("Orqa devor",w-2*t,h-2*t,4,1,"HDF",[0,0,0,0],"h");if(m.blind>0)add("Falsh panel",h-4,m.blind-2,18,1,m.front,[1,1,1,1],"f");
+  var cnt={};for(var fi=0;fi<L.n;fi++){var fo0=(m.fx||{})[fi]||{},fm0=(fo0.mat||m.front)+'\u00a6'+(fo0.ft||m.ftype||'oddiy');cnt[fm0]=(cnt[fm0]||0)+1}
  Object.keys(cnt).forEach(function(fk0){var q=cnt[fk0],fm=fk0.split('\u00a6')[0]; var ty=fk0.split('\u00a6')[1],nm=L.kind==="dr"?"Tortma fasadi":"Eshik";
  if(FSLAB.indexOf(ty)>=0)add(nm,L.Hh,L.W,18,q,fm,[1,1,1,1],"f");
  else{fcut(ty,L.W,L.Hh).forEach(function(d){add(d.n||nm+d.s,d.l,d.w,d.T,d.k*q,d.m==='g'?'Shisha 4 mm':(d.m==='a'?'Metall zanglamas':fm),d.f,d.m==='g'?'g':"f")})}});
@@ -5730,7 +5731,8 @@ var apRefresh=null,cuRefresh=null;
  function antr(x,w,dn,yb,body,front,rot,xe,zc){var fr=CHK-yb,nt=Math.max(1,Math.ceil(fr/900)),th=Math.floor((fr-2*(nt-1))/nt),k,q;for(k=0;k<nt;k++){q=mk('yuqori',x,w,body,front,{doors:dn,name:'Antresol'+(nt>1?' '+(k+1)+'-qavat':''),y:yb+k*(th+2),h:th,mech:'lift',shelves:1,kit:'a'});if(rot){q.rot=-90;q.x=Math.round(xe-q.d/2);q.z=zc;q.nct=true}}}
  $('#kg_go').onclick=function(){var L=parseFloat($('#kg_l').value);if(!(L>=900&&L<=12000)){toast('Uzunlik 900–12000 mm bo‘lishi kerak');return}
   var wb=$('#kg_b').checked,wu=$('#kg_u').checked,fr=$('#kg_f').checked,ct=$('#kg_c').checked,sk=$('#kg_s').checked,hd=$('#kg_h').checked,L2=parseFloat($('#kg_l2').value)||0;if(L2&&(L2<900||L2>8000)){toast('Burchak yelkasi 900–8000 mm bo‘lishi kerak');return}if(L2&&fr){toast('Burchakli oshxonada muzlatgich tanlanmaydi');return}var wa=$('#kg_a')&&$('#kg_a').checked,pn=$('#kg_p')&&$('#kg_p').checked,CH=parseFloat($('#kg_ch')&&$('#kg_ch').value)||2700,ay=PRE.yuqori.y+PRE.yuqori.h+2,ah=Math.round(CH-ay);KSI=$('#kg_st').selectedIndex;CHK=CH;if(wa&&(CH<2300||CH>4000||ah<200)){toast('Shift balandligi 2300–4000 mm bo‘lishi kerak');return}if(!wb&&!wu&&!fr&&!wa){toast('Kamida bitta narsani tanlang');return}
-  var A=S.set.app=S.set.app||[],U=L-(fr?602:0)-(pn?602:0),nmin=Math.ceil((U+2)/902),nmax=Math.max(nmin,Math.floor((U+2)/302)),n=Math.min(nmax,Math.max(nmin,Math.round((U+2)/602))),w=Math.floor((U+2)/n-2);
+  var A=S.set.app=S.set.app||[],U=L-(fr?602:0)-(pn?602:0),nmin=Math.ceil((U+2)/902),nmax=Math.max(nmin,Math.floor((U+2)/302)),n=Math.min(nmax,Math.max(nmin,Math.round((U+2)/602))),w=Math.floor((U+2)/n-2),cw=0;
+   if(L2){if(U<960){toast('Burchakli oshxona uchun asosiy devor kamida 960 mm bo\u2018sh bo\u2018lsin');return}var BL=PRE.pastki.d+50,rest=U-BL-450-2;if(rest<300){n=0;cw=U;w=0}else{n=Math.max(Math.ceil((rest+2)/902),Math.round((rest+2)/602),1);w=Math.floor((rest+2)/n-2);cw=U-n*(w+2)}}
   var r=-Infinity;S.mods.forEach(function(o){r=Math.max(r,o.x+o.w/2)});A.forEach(function(a){r=Math.max(r,a.x+a.w/2)});
   var left=r===-Infinity?0:r+2,ref=S.mods[0]||{},body=ref.body||'LDSP oq',front=ref.front||'MDF krem',sinkI=0,hobI=n>1?Math.floor(n/2):-1,xs=[],i,x,dr=w>=700?2:1;
   if(pn){var px=Math.round(left+300);mk('garderob',px,600,body,front,{name:'Penal',h:ay-2,d:560,y:0,doors:2,shelves:4,rail:0,kit:'t'});if(wa)antr(px,600,1,ay,body,front);left+=602}
@@ -5738,19 +5740,28 @@ var apRefresh=null,cuRefresh=null;
    if(wb){var ov={doors:dr,drawers:0};if(sk&&i===sinkI)ov.name='Yuvgich osti shkaf';if(sk&&i===hobI){ov.name='Tortmali shkaf';ov.doors=0;ov.drawers=3}mk('pastki',x,w,body,front,ov)}
    if(wu)mk('yuqori',x,w,body,front,{doors:dr});
    if(wa)antr(x,w,dr,ay,body,front);
-   left+=w+2}
-  if(L2){var xe=left-2,zs=282,Ul=L2-PRE.pastki.d-2,nl=Math.max(1,Math.min(Math.floor((Ul+2)/302),Math.max(Math.ceil((Ul+2)/902),Math.round((Ul+2)/602)))),w2=Math.floor((Ul+2)/nl-2),j,zc,q2;
-   for(j=0;j<nl;j++){zc=Math.round(zs+j*(w2+2)+w2/2);
-    if(wb){q2=mk('pastki',0,w2,body,front,{doors:w2>=700?2:1,drawers:0});q2.rot=-90;q2.x=Math.round(xe-q2.d/2);q2.z=zc;q2.nct=true}
-    if(wu){q2=mk('yuqori',0,w2,body,front,{doors:w2>=700?2:1});q2.rot=-90;q2.x=Math.round(xe-q2.d/2);q2.z=zc;q2.nct=true}
-    if(wa)antr(0,w2,w2>=700?2:1,ay,body,front,true,xe,zc)}}
-  if(fr)A.push({t:'muzlatgich',x:Math.round(left+300),w:600,h:1850,d:650,y:0,p:0});
+       left+=w+2}
+   if(cw){var cx=Math.round(left+cw/2),cv={blind:BL,doors:cw-BL>600?2:1,drawers:0};xs.push(Math.round(left+(cw-BL)/2));
+    if(wb)mk('pastki',cx,cw,body,front,Object.assign({name:'Burchak pastki (ko\u2018r)'},cv));
+    if(wu)mk('yuqori',cx,cw,body,front,Object.assign({name:'Burchak tepa (ko\u2018r)'},cv));
+    if(wa){var a0=S.mods.length;antr(cx,cw,cv.doors,ay,body,front);S.mods.slice(a0).forEach(function(q){q.blind=BL})}
+    left+=cw+2}
+   if(L2){var xe=left-2,j,zc,q2,cut=function(len){var k=Math.max(1,Math.min(Math.floor((len+2)/302),Math.max(Math.ceil((len+2)/902),Math.round((len+2)/602))));return{n:k,w:Math.floor((len+2)/k-2)}},
+     pl=function(q,z){q.rot=-90;q.x=Math.round(xe-q.d/2);q.z=z;q.nct=true},
+     fil=function(q){if(!j){q.blind=50;q.blindL=true;if(q.doors===1)q.mir=true}},
+     lo=cut(L2-PRE.pastki.d-2),hi=cut(L2-PRE.yuqori.d-2),nl=lo.n;
+        if(wb)for(j=0;j<lo.n;j++){zc=Math.round(282+j*(lo.w+2)+lo.w/2);q2=mk('pastki',0,lo.w,body,front,{doors:lo.w>=700?2:1,drawers:0});pl(q2,zc);fil(q2)}
+    var zu=PRE.yuqori.d-PRE.pastki.d/2+2;
+    for(j=0;j<hi.n;j++){zc=Math.round(zu+j*(hi.w+2)+hi.w/2);
+     if(wu){q2=mk('yuqori',0,hi.w,body,front,{doors:hi.w>=700?2:1});pl(q2,zc);fil(q2)}
+     if(wa){var b0=S.mods.length;antr(0,hi.w,hi.w>=700?2:1,ay,body,front,true,xe,zc);S.mods.slice(b0).forEach(fil)}}}
+if(fr)A.push({t:'muzlatgich',x:Math.round(left+300),w:600,h:1850,d:650,y:0,p:0});
   if(fr&&wa&&CH-1852>=200)antr(Math.round(left+300),600,1,1852,body,front);
   if(wb&&ct){var c=S.set.ct=S.set.ct||{};c.on=true;c.t=c.t||38;c.o=c.o==null?20:c.o;c.m=c.m||'LDSP dub';c.p=c.p||0;c.bs=true;c.bh=c.bh||600;c.bp=c.bp||0;c.cut=c.cut||[];
-   if(sk){c.cut.push({t:'yuvgich',x:Math.max(xs[sinkI],Math.round(xs[sinkI]-w/2+256)),w:500,d:400});if(hobI>=0)c.cut.push({t:'plita',x:xs[hobI],w:560,d:490})}
+   if(sk){c.cut.push({t:'yuvgich',x:n?Math.max(xs[sinkI],Math.round(xs[sinkI]-w/2+256)):xs[0],w:500,d:400});if(hobI>=0)c.cut.push({t:'plita',x:xs[hobI],w:560,d:490})}
    if(hd){c.hd=true;c.hh=0}
    var s=function(id,v){var e=$('#'+id);if(e)e.checked=v};s('ct_on',true);s('bs_on',true);s('hd_on',!!c.hd);var hh=$('#hd_h');if(hh)hh.value=''}
-  save();S.sel=null;commit();all();fit();if(apRefresh)apRefresh();if(cuRefresh)cuRefresh();toast('Oshxona yaratildi: '+n+' ta modul, har biri '+w+' mm'+(wa?', antresol bilan':'')+(pn?', penal bilan':'')+(L2?'; burchak yelkasida '+nl+' ta modul':''))}})();
+  save();S.sel=null;commit();all();fit();if(apRefresh)apRefresh();if(cuRefresh)cuRefresh();toast('Oshxona yaratildi: '+n+' ta modul, har biri '+w+' mm'+(cw?', ko\u2018r burchak '+cw+' mm':'')+(cw&&sk&&hobI<0?'. Plita sig\u2018madi':'')+(wa?', antresol bilan':'')+(pn?', penal bilan':'')+(L2?'; burchak yelkasida '+nl+' ta modul':''))}})();
 (function(){var b=$('#kg_sw');if(!b)return;b.onclick=function(){var si=$('#kg_st').selectedIndex,n=0;S.mods.forEach(function(m){if(m.kit){var st=KST[si]||KST[0],ok=function(q){return MATS[q]?q:m.kf0};m.ftype=st.ft;m.front=(m.kit==='u'||m.kit==='a')?(st.up?ok(st.up):m.kf0):(st.lo?ok(st.lo):m.kf0);n++}});if(!n){toast('Yaratgichdan chiqqan oshxona moduli topilmadi');return}commit();all();toast(n+' ta modul uslubi almashtirildi')}})();
 (function(){var c=$('#ab_on');if(!c)return;c.checked=!!S.set.ab;c.onchange=function(){S.set.ab=c.checked;save();toast(c.checked?'Avtomatik zaxira yoqildi':'Avtomatik zaxira o‘chirildi')};
  document.addEventListener('pointerdown',function(){if(!(S.set.ab&&(S.mods.length||(window.M3D&&M3D.models().length))&&Date.now()-(S.set.bk||0)>864e5))return;try{var d=new Date(),p=function(n){return(n<10?'0':'')+n};dl('ustacad-zaxira-'+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'.json',JSON.stringify(Object.assign(JSON.parse(projState()),window.UC_SAVE&&window.M3D?UC_SAVE.exportAll(S.mods):{})));S.set.bk=Date.now();save();toast('Zaxira fayli yuklab olindi')}catch(e){window.__lg&&__lg(e)}})})();
@@ -6059,7 +6070,7 @@ var W=function(t){return '<div style="padding:3px 0">⚠ '+t+'</div>'},OK=functi
 mk('Loyihani tekshirish (xatolar)','<div class="row"><button id="tk_r" class="pr">Tekshirish</button></div><div id="tk_o"></div>');
 $$('tk_r').onclick=function(){if(!need())return;var V=S.mods.filter(function(m){return !m.hid}),o='',n=0,F=V.map(function(m){var q=foot(m),z=m.z||0;return{m:m,x0:m.x+q.x0,x1:m.x+q.x1,z0:z+q.z0,z1:z+q.z1,y0:m.y||0,y1:(m.y||0)+m.h}});
  for(var i=0;i<F.length;i++)for(var j=i+1;j<F.length;j++){var a=F[i],b=F[j];if(Math.min(a.x1,b.x1)-Math.max(a.x0,b.x0)>5&&Math.min(a.z1,b.z1)-Math.max(a.z0,b.z0)>5&&Math.min(a.y1,b.y1)-Math.max(a.y0,b.y0)>5){o+=W('"'+e2(a.m.name)+'" va "'+e2(b.m.name)+'" bir-biriga kirib ketgan');n++}}
- V.forEach(function(m){var nm=e2(m.name),t=m.t||18;if(m.doors>0&&m.type!=='burchak'&&m.w/m.doors>600){o+=W(nm+': eshik kengligi '+Math.round(m.w/m.doors)+' mm (600 dan oshdi, petlya yetmaydi)');n++}
+ V.forEach(function(m){var nm=e2(m.name),t=m.t||18;if(m.doors>0&&m.type!=='burchak'&&(m.w-(+m.blind||0))/m.doors>600){o+=W(nm+': eshik kengligi '+Math.round((m.w-(+m.blind||0))/m.doors)+' mm (600 dan oshdi, petlya yetmaydi)');n++}
  if(m.shelves>0&&m.w-2*t>800){o+=W(nm+': polka oralig‘i '+(m.w-2*t)+' mm (800 dan uzun, egiladi)');n++}
  if(m.drawers>0&&m.w>1200){o+=W(nm+': tortma kengligi '+m.w+' mm, tayanch kerak');n++}
  if((m.y||0)+m.h>2400){o+=W(nm+': balandligi '+((m.y||0)+m.h)+' mm (2400 dan oshdi)');n++}});
