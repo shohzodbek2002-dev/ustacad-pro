@@ -5328,7 +5328,9 @@ if(window.claude&&claude.use){Promise.all([claude.use('db'),claude.use('user')])
 Object.keys(PN).forEach(function(k){var b=document.createElement("button");b.textContent="+ "+PN[k];b.onclick=function(){addMod(k)};$("#presets").appendChild(b)});
 $("#undo").onclick=function(){if(hi>0){hi--;restore()}};
 $("#redo").onclick=function(){if(hi<H.length-1){hi++;restore()}};
-$("#new").onclick=function(){if(S.mods.length)toast("Loyiha tozalandi. Qaytarish: \"Orqaga\" tugmasi");S.mods=[];S.sel=null;S.next=1;commit();all();fit();if(window.M3D&&M3D.models().length&&confirm("Import qilingan 3D modellar ham o‘chirilsinmi? (Ularni \"Orqaga\" qaytarmaydi)"))M3D.models().slice().forEach(M3D.remove)};
+$("#new").onclick=function(){var t=S.set,has=S.mods.length||(t.app||[]).length||(t.open||[]).length||((t.ct||{}).cut||[]).length;
+ if(has&&!confirm("Yangi loyiha: modullar, maishiy texnikalar, deraza va eshiklar o‘chadi. Texnikalar \"Orqaga\" bilan qaytmaydi. Davom etilsinmi?"))return;
+ t.app=[];t.open=[];if(t.ct)t.ct.cut=[];S.mods=[];S.sel=null;S.next=1;commit();all();fit();if(typeof apRefresh==="function")apRefresh();if(typeof cuRefresh==="function")cuRefresh();if(window.__opUi)__opUi();if(window.M3D&&M3D.models().length&&confirm("Import qilingan 3D modellar ham o‘chirilsinmi? (Ularni \"Orqaga\" qaytarmaydi)"))M3D.models().slice().forEach(M3D.remove)};
 $("#cmode").onclick=function(){var on=document.body.classList.toggle("cl");$("#cmode").textContent=on?"Tahrirlash rejimi":"Mijoz rejimi";
  if(on){S.sel=null;rebuild();var pi=priceInfo();if(pi.fin>0)toast("Mijozga narx: "+Math.round(pi.fin).toLocaleString("uz-UZ")+" so‘m")}
  size();setTimeout(function(){size();fit()},60)};
@@ -8114,8 +8116,8 @@ var MODES={light:{n:'FAST',pr:1.25,ss:1,sm:1024,sh:1,spots:0,env:1,ao:1,fx:0,det
  standard:{n:'HIGH',pr:1.75,ss:1,sm:2048,sh:2,spots:6,env:1,ao:2,fx:0,det:1,hid:1},
  pro:{n:'HIGH',pr:2,ss:1.25,sm:2048,sh:2,spots:10,env:1,ao:2,fx:1,det:2},
  ultra:{n:'ULTRA',pr:2.5,ss:1.5,sm:4096,sh:2,spots:24,env:1,ao:3,fx:2,det:2}};
-var DEF={mode:null,spot:1,under:1,led:1,ledc:'#ffe2b0',spotI:1,ledI:1,ao:1,envI:1,refl:1,hw:1,autorot:0,rotS:1,apron:0,night:0};
-function C(){var s=S.set.r3=S.set.r3||{},k;for(k in DEF)if(s[k]===undefined)s[k]=DEF[k];return s}
+var DEF={mode:null,spot:1,under:1,led:0,ledc:'#ffe2b0',spotI:1,ledI:1,ao:1,envI:1,refl:1,hw:1,autorot:0,rotS:1,apron:0,night:0};
+function C(){var s=S.set.r3=S.set.r3||{},k;if(!s.ledv2){s.led=0;s.ledv2=1}for(k in DEF)if(s[k]===undefined)s[k]=DEF[k];return s}
 var ios=/iPhone|iPod|Android/i.test(navigator.userAgent||'');
 var gl=ren.getContext(),maxTex=ren.capabilities.maxTextureSize||2048,lowGPU=maxTex<4096;
 /* Telefon/planshetda ULTRA qotmasin: piksel zichligi, soya xaritasi va yorug'liklar kamaytiriladi */
